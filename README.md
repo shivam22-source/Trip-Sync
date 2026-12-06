@@ -454,7 +454,7 @@ PATCH /api/notifications/:notificationId/read
 Indexes cover common lookup patterns such as:
 
 - Trips: `admin + createdAt`, `destination + createdAt`, `status + createdAt`
-- Users: `email`, `username + createdAt`
+- Users: `email`
 - Notifications: `receiver + createdAt`
 - Messages: `tripId + createdAt`
 - Expenses: `tripId + createdAt`, `tripId + paidBy + createdAt`

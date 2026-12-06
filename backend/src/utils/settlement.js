@@ -1,5 +1,9 @@
+function toPaise(amount) {
+  return Math.round((Number(amount) + Number.EPSILON) * 100);
+}
+
 function roundMoney(amount) {
-  return Math.round((amount + Number.EPSILON) * 100) / 100;
+  return toPaise(amount) / 100;
 }
 
 function getExpenseSplits(expense, members) {
@@ -24,7 +28,7 @@ function generateEqualSplits(amount, userIds) {
     throw new Error("At least one participant is required");
   }
 
-  const totalPaise = Math.round(Number(amount) * 100);
+  const totalPaise = toPaise(amount);
   const basePaise = Math.floor(totalPaise / uniqueIds.length);
   const remainder = totalPaise % uniqueIds.length;
 
@@ -41,7 +45,7 @@ function calculateRawBalances(expenses, members) {
       {
         userId: member._id,
         name: member.name || "Traveler",
-        balance: 0,
+        balancePaise: 0,
       },
     ])
   );
@@ -55,34 +59,50 @@ function calculateRawBalances(expenses, members) {
     }
 
     const splits = getExpenseSplits(expense, members);
-    const splitTotal = roundMoney(
-      splits.reduce((total, split) => total + Number(split.amount), 0)
+    const expensePaise = toPaise(expense.amount);
+    const splitTotalPaise = splits.reduce(
+      (total, split) => total + toPaise(split.amount),
+      0
     );
 
-    if (splitTotal !== roundMoney(Number(expense.amount))) {
+    if (splitTotalPaise !== expensePaise) {
       return;
     }
 
-    payerBalance.balance += Number(expense.amount);
+    payerBalance.balancePaise += expensePaise;
 
     splits.forEach((split) => {
       const memberBalance = balances.get(split.userId.toString());
       if (memberBalance) {
-        memberBalance.balance -= Number(split.amount);
+        memberBalance.balancePaise -= toPaise(split.amount);
       }
     });
   });
 
-  return balances;
+  return new Map(
+    [...balances.entries()].map(([id, entry]) => [
+      id,
+      {
+        userId: entry.userId,
+        name: entry.name,
+        balance: entry.balancePaise / 100,
+      },
+    ])
+  );
 }
 
 function applySettlementsToBalances(balances, settlements) {
   settlements.forEach((settlement) => {
     const fromBalance = balances.get(settlement.from.toString());
     const toBalance = balances.get(settlement.to.toString());
+    const settlementPaise = toPaise(settlement.amount);
 
-    if (fromBalance) fromBalance.balance += settlement.amount;
-    if (toBalance) toBalance.balance -= settlement.amount;
+    if (fromBalance) {
+      fromBalance.balance = (toPaise(fromBalance.balance) + settlementPaise) / 100;
+    }
+    if (toBalance) {
+      toBalance.balance = (toPaise(toBalance.balance) - settlementPaise) / 100;
+    }
   });
 }
 

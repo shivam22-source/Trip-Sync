@@ -1,11 +1,17 @@
+const mongoose = require("mongoose");
 const Message = require("../models/Message");
 const Member = require("../models/Member");
 const Trip = require("../models/Trip");
 
+const ALLOWED_MESSAGE_TYPES = new Set(["text", "image", "file"]);
 const onlineUsers = new Map();
 const tripPresence = new Map();
 
 async function canUseTripRoom(tripId, userId) {
+  if (!mongoose.Types.ObjectId.isValid(tripId) || !mongoose.Types.ObjectId.isValid(userId)) {
+    return { allowed: false, reason: "Invalid trip or user id" };
+  }
+
   const trip = await Trip.findById(tripId);
 
   if (!trip) {
@@ -107,12 +113,18 @@ const registerChatHandlers = (io, socket) => {
   // Each user has a private room for notification refresh events.
   socket.join(socket.userId);
 
-  socket.on("join-trip", async ({ tripId, userId }) => {
+  socket.on("join-trip", async ({ tripId } = {}) => {
     try {
+      const userId = socket.userId;
       const access = await canUseTripRoom(tripId, userId);
 
       if (!access.allowed) {
         return socket.emit("error-message", access.reason);
+      }
+
+      if (socket.currentTripId && socket.currentTripId !== tripId) {
+        socket.leave(socket.currentTripId);
+        removeTripPresence(socket, io);
       }
 
       socket.join(tripId);
@@ -125,13 +137,9 @@ const registerChatHandlers = (io, socket) => {
     }
   });
 
-  socket.on("send-message", async ({ tripId, content, type }) => {
+  socket.on("send-message", async ({ tripId, content, type } = {}) => {
     try {
-      if (!content) {
-        return socket.emit("error-message", "Message cannot be empty");
-      }
-
-      if (!content.trim()) {
+      if (typeof content !== "string" || !content.trim()) {
         return socket.emit("error-message", "Message cannot be empty");
       }
 
@@ -141,16 +149,12 @@ const registerChatHandlers = (io, socket) => {
         return socket.emit("error-message", access.reason);
       }
 
-      let messageType = "text";
-
-      if (type) {
-        messageType = type;
-      }
+      const messageType = ALLOWED_MESSAGE_TYPES.has(type) ? type : "text";
 
       const message = await Message.create({
         tripId,
         sender: socket.userId,
-        content,
+        content: content.trim(),
         type: messageType,
       });
 
@@ -161,7 +165,11 @@ const registerChatHandlers = (io, socket) => {
     }
   });
 
-  socket.on("typing", ({ tripId }) => {
+  socket.on("typing", ({ tripId } = {}) => {
+    if (!tripId || socket.currentTripId !== tripId) {
+      return;
+    }
+
     socket.to(tripId).emit("user-typing", {
       userId: socket.userId,
     });

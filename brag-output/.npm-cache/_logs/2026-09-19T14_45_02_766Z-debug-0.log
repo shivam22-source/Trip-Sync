@@ -1,0 +1,26 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@10.9.3
+2 info using node@v22.20.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\.npmrc
+5 silly config load:file:C:\Users\sk281\.npmrc
+6 silly config load:file:C:\Users\sk281\AppData\Roaming\npm\etc\npmrc
+7 verbose title npm install @ffmpeg-installer/ffmpeg @ffprobe-installer/ffprobe
+8 verbose argv "install" "@ffmpeg-installer/ffmpeg" "@ffprobe-installer/ffprobe" "--cache" "..\\.npm-cache"
+9 verbose logfile logs-max:10 dir:C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\.npm-cache\_logs\2026-09-19T14_45_02_766Z-
+10 verbose logfile C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\.npm-cache\_logs\2026-09-19T14_45_02_766Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+13 silly idealTree buildDeps
+14 silly fetch manifest @ffmpeg-installer/ffmpeg@*
+15 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fffmpeg cache-miss
+16 http fetch GET https://registry.npmjs.org/npm attempt 1 failed with EACCES
+17 http fetch GET https://registry.npmjs.org/@ffmpeg-installer%2fffmpeg attempt 1 failed with EACCES
+18 http fetch GET https://registry.npmjs.org/npm attempt 2 failed with EACCES
+19 http fetch GET https://registry.npmjs.org/@ffmpeg-installer%2fffmpeg attempt 2 failed with EACCES
+20 http fetch GET https://registry.npmjs.org/npm attempt 3 failed with EACCES
+21 http fetch GET https://registry.npmjs.org/@ffmpeg-installer%2fffmpeg attempt 3 failed with EACCES
+22 silly fetch manifest @ffprobe-installer/ffprobe@*
+23 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fffprobe cache-miss
+24 http fetch GET https://registry.npmjs.org/@ffprobe-installer%2fffprobe attempt 1 failed with EACCES
+25 http fetch GET https://registry.npmjs.org/@ffprobe-installer%2fffprobe attempt 2 failed with EACCES

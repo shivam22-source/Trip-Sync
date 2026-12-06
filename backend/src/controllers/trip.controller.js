@@ -1,6 +1,7 @@
 // ===============================
 // Required Models & Utilities
 // ===============================
+const mongoose = require("mongoose");
 const {
   scheduleTripReminder,
 } = require("../jobs/reminder.job")
@@ -387,16 +388,17 @@ const getTrips = async (req, res) => {
 
     // Search by title OR destination
     if (q) {
+      const escapedQuery = String(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       query.$or = [
         {
           title: {
-            $regex: q,
+            $regex: escapedQuery,
             $options: "i", // case insensitive
           },
         },
         {
           destination: {
-            $regex: q,
+            $regex: escapedQuery,
             $options: "i",
           },
         },
@@ -418,11 +420,9 @@ const getTrips = async (req, res) => {
     res.status(200).json(trips);
 
   } catch (error) {
-
     res.status(500).json({
       message: error.message,
     });
-
   }
 };
 
@@ -443,25 +443,23 @@ const getTrips = async (req, res) => {
 
 
 const getSingleTrip = async (req, res) => {
-    console.time("single-trip-total");
   try {
-    
     const tripId = req.params.id;
-    const cacheKey = `trip:${tripId}`;
+    if (!mongoose.Types.ObjectId.isValid(tripId)) {
+      return res.status(400).json({
+        message: "Invalid trip id",
+      });
+    }
 
+    const cacheKey = `trip:${tripId}`;
     let trip;
 
     // 1. Try Redis
     try {
-      console.time("redis-get");
       const cachedTrip = await redis.get(cacheKey);
-      console.timeEnd("redis-get");
 
       if (cachedTrip) {
-        console.log("CACHE HIT");
-
-        // Convert cached JSON back into a Mongoose document.
-        trip = Trip.hydrate(JSON.parse(cachedTrip));
+        trip = JSON.parse(cachedTrip);
       }
     } catch (error) {
       console.error("Redis cache read failed:", error.message);
@@ -469,12 +467,9 @@ const getSingleTrip = async (req, res) => {
 
     // 2. Cache miss → MongoDB
     if (!trip) {
-      console.log("CACHE MISS");
-      console.time("mongo-trip");
-
       trip = await Trip.findById(tripId)
-        .populate("admin", "name email");
-      console.timeEnd("mongo-trip");
+        .populate("admin", "name email")
+        .lean();
 
       if (!trip) {
         return res.status(404).json({
@@ -496,9 +491,8 @@ const getSingleTrip = async (req, res) => {
     }
 
     // 3. Determine access
-    const isAdmin =
-      req.user &&
-      trip.admin._id.toString() === req.user.id;
+    const adminId = trip.admin?._id?.toString() || trip.admin?.toString();
+    const isAdmin = Boolean(req.user && adminId === req.user.id);
 
     let viewerMember = null;
 
@@ -506,26 +500,34 @@ const getSingleTrip = async (req, res) => {
       viewerMember = await Member.findOne({
         tripId: trip._id,
         userId: req.user.id,
-      });
+      }).lean();
     }
 
     const isAllowedToSeeMembers =
       isAdmin || viewerMember?.status === "accepted";
 
-    // 4. Populate private members only when allowed
+    // 4. Build response object (never mutate cached base shape)
+    const responseTrip = { ...trip };
+
+    // 5. Populate private members only when allowed
     if (isAllowedToSeeMembers) {
-      await Trip.populate(trip, {
-        path: "currentMembers",
-        select:
-          "name email bio age gender city occupation languages preferences travelProfile compatibility profilePhoto",
-      });
-    }
+      const memberIds = (trip.currentMembers || []).map((id) => id.toString());
+      const memberDocs = await User.find({
+        _id: { $in: memberIds },
+      })
+        .select(
+          "name email bio age gender city occupation languages preferences travelProfile compatibility profilePhoto"
+        )
+        .lean();
 
-    // 5. Convert to normal object
-    const responseTrip = trip.toObject();
-
-    // 6. Hide private information from guests
-    if (!isAllowedToSeeMembers) {
+      const memberMap = new Map(
+        memberDocs.map((member) => [member._id.toString(), member])
+      );
+      responseTrip.currentMembers = memberIds
+        .map((id) => memberMap.get(id))
+        .filter(Boolean);
+    } else {
+      // 6. Hide private information from guests
       responseTrip.currentMembers = [];
       responseTrip.aiItinerary = null;
     }
@@ -543,10 +545,8 @@ const getSingleTrip = async (req, res) => {
         responseTrip.viewerRequestStatus = viewerMember.status;
       }
     }
-    
-console.timeEnd("single-trip-total");
+
     return res.status(200).json(responseTrip);
-    
   } catch (error) {
     console.error("GET SINGLE TRIP ERROR:", error);
 
@@ -575,6 +575,12 @@ const joinTrip = async (req, res) => {
 
     const tripId = req.params.id;
     const userId = req.user.id;
+
+    if (!mongoose.Types.ObjectId.isValid(tripId)) {
+      return res.status(400).json({
+        message: "Invalid trip id",
+      });
+    }
 
     // Find trip
     const trip = await Trip.findById(tripId);
@@ -649,11 +655,15 @@ const joinTrip = async (req, res) => {
     });
 
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({
+        message: "Already requested or joined",
+      });
+    }
 
     res.status(500).json({
       message: error.message,
     });
-
   }
 };
 
@@ -672,6 +682,12 @@ const getPendingRequests = async (req, res) => {
   try {
 
     const { tripId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(tripId)) {
+      return res.status(400).json({
+        message: "Invalid trip id",
+      });
+    }
 
     const trip = await Trip.findById(tripId);
 
@@ -730,11 +746,9 @@ const getPendingRequests = async (req, res) => {
     });
 
   } catch (error) {
-
     res.status(500).json({
       message: error.message,
     });
-
   }
 };
 
@@ -758,6 +772,15 @@ const acceptMember = async (req, res) => {
 
     const { tripId, memberId } = req.params;
 
+    if (
+      !mongoose.Types.ObjectId.isValid(tripId) ||
+      !mongoose.Types.ObjectId.isValid(memberId)
+    ) {
+      return res.status(400).json({
+        message: "Invalid trip or member id",
+      });
+    }
+
     const trip = await Trip.findById(tripId);
 
     if (!trip) {
@@ -776,32 +799,51 @@ const acceptMember = async (req, res) => {
 
     const member = await Member.findById(memberId);
 
-    if (!member) {
+    if (!member || member.tripId.toString() !== tripId) {
       return res.status(404).json({
         message: "Member request not found",
       });
     }
 
+    if (member.status !== "pending") {
+      return res.status(400).json({
+        message: "Join request has already been processed",
+      });
+    }
+
+    // Atomically add member only if capacity allows.
+    const updatedTrip = await Trip.findOneAndUpdate(
+      {
+        _id: tripId,
+        $or: [
+          { currentMembers: member.userId },
+          { $expr: { $lt: [{ $size: "$currentMembers" }, "$maxMembers"] } },
+        ],
+      },
+      {
+        $addToSet: { currentMembers: member.userId },
+      },
+      { new: true }
+    );
+
+    if (!updatedTrip) {
+      return res.status(400).json({
+        message: "Trip is already full",
+      });
+    }
+
+    // Auto close trip when capacity is reached.
+    if (
+      updatedTrip.currentMembers.length >= updatedTrip.maxMembers &&
+      updatedTrip.status !== "full"
+    ) {
+      updatedTrip.status = "full";
+      await updatedTrip.save();
+    }
+
     // Accept request.
     member.status = "accepted";
     await member.save();
-
-    // Prevent duplicate member.
-    const alreadyExists = trip.currentMembers.some(
-      (id) => id.toString() === member.userId.toString()
-    );
-
-    if (!alreadyExists) {
-      trip.currentMembers.push(member.userId);
-    }
-
-    // Auto close trip
-    // when capacity is reached.
-    if (trip.currentMembers.length >= trip.maxMembers) {
-      trip.status = "full";
-    }
-
-    await trip.save();
 
     try {
       await redis.del(`trip:${tripId}`);
@@ -826,11 +868,9 @@ const acceptMember = async (req, res) => {
     });
 
   } catch (error) {
-
     res.status(500).json({
       message: error.message,
     });
-
   }
 };
 
@@ -852,6 +892,15 @@ const rejectMember = async (req, res) => {
 
     const { tripId, memberId } = req.params;
 
+    if (
+      !mongoose.Types.ObjectId.isValid(tripId) ||
+      !mongoose.Types.ObjectId.isValid(memberId)
+    ) {
+      return res.status(400).json({
+        message: "Invalid trip or member id",
+      });
+    }
+
     const trip = await Trip.findById(tripId);
 
     if (!trip) {
@@ -869,9 +918,15 @@ const rejectMember = async (req, res) => {
 
     const member = await Member.findById(memberId);
 
-    if (!member) {
+    if (!member || member.tripId.toString() !== tripId) {
       return res.status(404).json({
         message: "Member request not found",
+      });
+    }
+
+    if (member.status !== "pending") {
+      return res.status(400).json({
+        message: "Join request has already been processed",
       });
     }
 
@@ -897,11 +952,9 @@ const rejectMember = async (req, res) => {
     });
 
   } catch (error) {
-
     res.status(500).json({
       message: error.message,
     });
-
   }
 };
 
@@ -909,6 +962,12 @@ const rejectMember = async (req, res) => {
 //Just need to delete trip admin is main
 const deleteTrip = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid trip id",
+      });
+    }
+
     const trip = await Trip.findById(req.params.id);
 
     if (!trip) {

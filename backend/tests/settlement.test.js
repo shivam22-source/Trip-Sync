@@ -211,7 +211,13 @@ describe("calculateSettlementPlan", () => {
         id: "e-a",
         from: { userId: "e", name: "E" },
         to: { userId: "a", name: "A" },
-        amount: 150,
+        amount: 400,
+      },
+      {
+        id: "e-b",
+        from: { userId: "e", name: "E" },
+        to: { userId: "b", name: "B" },
+        amount: 50,
       },
     ]);
   });

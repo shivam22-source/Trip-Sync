@@ -1,5 +1,5 @@
 import { Plus, ReceiptText } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import BalanceHero from "./BalanceHero";
@@ -39,6 +39,7 @@ function ExpenseDashboard({ tripId }) {
   const { id: routeTripId } = useParams();
   const activeTripId = tripId && tripId !== "undefined" ? tripId : routeTripId;
   const currentUser = getStoredUser();
+  const currentUserId = currentUser?._id;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [members, setMembers] = useState([]);
@@ -47,11 +48,11 @@ function ExpenseDashboard({ tripId }) {
   const [settlements, setSettlements] = useState([]);
   const [status, setStatus] = useState({ loading: true, saving: false, settlingId: "", error: "", success: "" });
 
-  function applyExpenseData(data) {
+  const applyExpenseData = useCallback((data) => {
     setBalance(data.balance || { owe: 0, owed: 0 });
     setSettlements(data.settlements || []);
-    setExpenses((data.expenses || []).map((expense) => normalizeExpense(expense, currentUser?._id)));
-  }
+    setExpenses((data.expenses || []).map((expense) => normalizeExpense(expense, currentUserId)));
+  }, [currentUserId]);
 
   useEffect(() => {
     async function loadExpenses() {
@@ -68,7 +69,7 @@ function ExpenseDashboard({ tripId }) {
 
     if (activeTripId && activeTripId !== "undefined") loadExpenses();
     else setStatus((current) => ({ ...current, loading: false, error: "Trip id missing. Please refresh this trip page." }));
-  }, [activeTripId]);
+  }, [activeTripId, applyExpenseData]);
 
   const memberOptions = members.map((member) => ({ id: member._id, name: member.name || "Traveler" }));
 

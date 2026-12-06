@@ -1,4 +1,5 @@
 
+const mongoose = require("mongoose");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const redis = require("../config/redis");
 const Trip = require("../models/Trip");
@@ -9,7 +10,33 @@ const {
   validateReceiptData,
   validateCompatibilityData,
   validateItineraryData,
-} = require("../validators/ai.validator");
+} = require("../validations/ai.validator");
+
+const ALLOWED_RECEIPT_HOSTS = new Set(["res.cloudinary.com"]);
+
+function assertTrustedReceiptUrl(receiptImage) {
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(receiptImage);
+  } catch {
+    const urlError = new Error("Receipt image must be a valid HTTPS Cloudinary URL");
+    urlError.status = 400;
+    urlError.code = "INVALID_RECEIPT_URL";
+    throw urlError;
+  }
+
+  if (
+    parsedUrl.protocol !== "https:" ||
+    !ALLOWED_RECEIPT_HOSTS.has(parsedUrl.hostname)
+  ) {
+    const urlError = new Error("Receipt image must be a valid HTTPS Cloudinary URL");
+    urlError.status = 400;
+    urlError.code = "INVALID_RECEIPT_URL";
+    throw urlError;
+  }
+
+  return parsedUrl.toString();
+}
 
 
 
@@ -45,9 +72,14 @@ function getGeminiModel(temperature) {
 
 //Using Gemini api at all
 async function extractReceiptDataFromUrl(receiptImage) {
+  const safeUrl = assertTrustedReceiptUrl(receiptImage);
+
   // Cloudinary gives us a URL. Gemini needs the image bytes as base64.
-  const imageResponse = await axios.get(receiptImage, {
+  const imageResponse = await axios.get(safeUrl, {
     responseType: "arraybuffer",
+    timeout: 10000,
+    maxContentLength: 5 * 1024 * 1024,
+    maxRedirects: 2,
   });
   const imagetype = imageResponse.headers["content-type"] || "image/jpeg";
   const base64Image = Buffer.from(imageResponse.data).toString("base64");
@@ -159,6 +191,13 @@ const generateTripPlan = async (req, res) => {
     }
 
     const { tripId, destination, days, budget, style } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(tripId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid trip id",
+      });
+    }
+
     const trip = await Trip.findById(tripId);
 
     if (!trip) {
@@ -235,6 +274,13 @@ Return only valid JSON in this exact shape:
   } catch (error) {
     console.error("AI TRIP ERROR:", error);
 
+    if (error.code === "INVALID_RECEIPT_URL") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     if (error.status === 400) {
       return res.status(500).json({
         success: false,
@@ -270,6 +316,13 @@ const extractReceiptExpense = async (req, res) => {
 
     const { tripId } = req.params;
     const { receiptImage } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(tripId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid trip id",
+      });
+    }
 
     const trip = await Trip.findById(tripId);
 
@@ -309,6 +362,13 @@ const extractReceiptExpense = async (req, res) => {
     });
   } catch (error) {
     console.error("RECEIPT OCR ERROR:", error);
+
+    if (error.code === "INVALID_RECEIPT_URL") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
 
     if (error.status === 400) {
       return res.status(400).json({
@@ -350,4 +410,5 @@ module.exports = {
   extractReceiptExpense,
   extractReceiptDataFromUrl,
   getAiCompatibilityScore,
+  assertTrustedReceiptUrl,
 };

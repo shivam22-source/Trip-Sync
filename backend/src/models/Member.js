@@ -37,6 +37,6 @@ const memberSchema = new mongoose.Schema(
 );
 
 memberSchema.index({ tripId: 1, status: 1 });
-memberSchema.index({ tripId: 1, userId: 1 });
+memberSchema.index({ tripId: 1, userId: 1 }, { unique: true });
 
 module.exports = mongoose.model("Member", memberSchema);

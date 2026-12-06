@@ -3,6 +3,13 @@ const jwt = require("jsonwebtoken");
 
 const User = require("../models/User");
 
+function sanitizeUser(user) {
+  const userObj = typeof user.toObject === "function" ? user.toObject() : { ...user };
+  delete userObj.password;
+  delete userObj.refreshToken;
+  return userObj;
+}
+
 function createToken(userId) {
   return jwt.sign(
     {
@@ -40,7 +47,7 @@ const registerUser = async (req, res) => {
     res.status(201).json({
       message: "User registered successfully",
       token,
-      user,
+      user: sanitizeUser(user),
     });
   } catch (error) {
     res.status(500).json({
@@ -80,7 +87,7 @@ const loginUser = async (req, res) => {
     res.status(200).json({
       message: "Login successful",
       token,
-      user,
+      user: sanitizeUser(user),
     });
   } catch (error) {
     res.status(500).json({

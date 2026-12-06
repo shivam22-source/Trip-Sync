@@ -23,58 +23,60 @@ function getGooglePhoto(profile) {
   return "";
 }
 
-passport.use(
-  new GoogleStrategy(
-    {
-      clientID: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      callbackURL:
-        process.env.GOOGLE_CALLBACK_URL ||
-        "http://localhost:5000/api/auth/google/callback",
-    },
-    async (accessToken, refreshToken, profile, done) => {
-      try {
-        const email = profile.emails && profile.emails[0].value;
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  passport.use(
+    new GoogleStrategy(
+      {
+        clientID: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        callbackURL:
+          process.env.GOOGLE_CALLBACK_URL ||
+          "http://localhost:5000/api/auth/google/callback",
+      },
+      async (accessToken, refreshToken, profile, done) => {
+        try {
+          const email = profile.emails && profile.emails[0].value;
 
-        if (!email) {
-          return done(null, false);
-        }
-
-        const googleName = getGoogleName(profile, email);
-        const googlePhoto = getGooglePhoto(profile);
-        let user = await User.findOne({ email });
-
-        if (user) {
-          if (!user.name) {
-            user.name = googleName;
+          if (!email) {
+            return done(null, false);
           }
 
-          if (!user.googleId) {
-            user.googleId = profile.id;
+          const googleName = getGoogleName(profile, email);
+          const googlePhoto = getGooglePhoto(profile);
+          let user = await User.findOne({ email });
+
+          if (user) {
+            if (!user.name) {
+              user.name = googleName;
+            }
+
+            if (!user.googleId) {
+              user.googleId = profile.id;
+            }
+
+            if (!user.profilePhoto && googlePhoto) {
+              user.profilePhoto = googlePhoto;
+            }
+
+            await user.save();
+
+            return done(null, user);
           }
 
-          if (!user.profilePhoto && googlePhoto) {
-            user.profilePhoto = googlePhoto;
-          }
-
-          await user.save();
+          user = await User.create({
+            name: googleName,
+            email,
+            googleId: profile.id,
+            profilePhoto: googlePhoto,
+          });
 
           return done(null, user);
+        } catch (error) {
+          return done(error, null);
         }
-
-        user = await User.create({
-          name: googleName,
-          email,
-          googleId: profile.id,
-          profilePhoto: googlePhoto,
-        });
-
-        return done(null, user);
-      } catch (error) {
-        return done(error, null);
       }
-    }
-  )
-);
+    )
+  );
+}
 
 module.exports = passport;

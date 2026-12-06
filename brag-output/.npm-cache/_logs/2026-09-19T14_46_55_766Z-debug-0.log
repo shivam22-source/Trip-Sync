@@ -1,0 +1,219 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@10.9.3
+2 info using node@v22.20.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\.npmrc
+5 silly config load:file:C:\Users\sk281\.npmrc
+6 silly config load:file:C:\Users\sk281\AppData\Roaming\npm\etc\npmrc
+7 verbose title npm install @ffmpeg-installer/ffmpeg @ffprobe-installer/ffprobe
+8 verbose argv "install" "@ffmpeg-installer/ffmpeg" "@ffprobe-installer/ffprobe" "--cache" "..\\.npm-cache"
+9 verbose logfile logs-max:10 dir:C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\.npm-cache\_logs\2026-09-19T14_46_55_766Z-
+10 verbose logfile C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\.npm-cache\_logs\2026-09-19T14_46_55_766Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+13 silly idealTree buildDeps
+14 silly fetch manifest @ffmpeg-installer/ffmpeg@*
+15 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fffmpeg cache-miss
+16 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2fffmpeg 1216ms (cache miss)
+17 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fffmpeg set size:undefined disposed:false
+18 silly fetch manifest @ffprobe-installer/ffprobe@*
+19 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fffprobe cache-miss
+20 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2fffprobe 796ms (cache miss)
+21 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fffprobe set size:undefined disposed:false
+22 silly placeDep ROOT @ffmpeg-installer/ffmpeg@1.1.0 OK for: tripsync-brag-composition@1.0.0 want: *
+23 silly placeDep ROOT @ffprobe-installer/ffprobe@2.1.2 OK for: tripsync-brag-composition@1.0.0 want: *
+24 silly fetch manifest @ffmpeg-installer/darwin-arm64@4.1.5
+25 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fdarwin-arm64 cache-miss
+26 silly fetch manifest @ffmpeg-installer/darwin-x64@4.1.0
+27 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fdarwin-x64 cache-miss
+28 silly fetch manifest @ffmpeg-installer/linux-arm@4.1.3
+29 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-arm cache-miss
+30 silly fetch manifest @ffmpeg-installer/linux-arm64@4.1.4
+31 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-arm64 cache-miss
+32 silly fetch manifest @ffmpeg-installer/linux-ia32@4.1.0
+33 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-ia32 cache-miss
+34 silly fetch manifest @ffmpeg-installer/linux-x64@4.1.0
+35 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-x64 cache-miss
+36 silly fetch manifest @ffmpeg-installer/win32-ia32@4.1.0
+37 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fwin32-ia32 cache-miss
+38 silly fetch manifest @ffmpeg-installer/win32-x64@4.1.0
+39 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fwin32-x64 cache-miss
+40 silly fetch manifest @ffprobe-installer/darwin-arm64@5.0.1
+41 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fdarwin-arm64 cache-miss
+42 silly fetch manifest @ffprobe-installer/darwin-x64@5.1.0
+43 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fdarwin-x64 cache-miss
+44 silly fetch manifest @ffprobe-installer/linux-arm@5.2.0
+45 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-arm cache-miss
+46 silly fetch manifest @ffprobe-installer/linux-arm64@5.2.0
+47 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-arm64 cache-miss
+48 silly fetch manifest @ffprobe-installer/linux-ia32@5.2.0
+49 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-ia32 cache-miss
+50 silly fetch manifest @ffprobe-installer/linux-x64@5.2.0
+51 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-x64 cache-miss
+52 silly fetch manifest @ffprobe-installer/win32-ia32@5.1.0
+53 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fwin32-ia32 cache-miss
+54 silly fetch manifest @ffprobe-installer/win32-x64@5.1.0
+55 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fwin32-x64 cache-miss
+56 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2fdarwin-arm64 1105ms (cache miss)
+57 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fdarwin-arm64 set size:undefined disposed:false
+58 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2fdarwin-arm64 1151ms (cache miss)
+59 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fdarwin-arm64 set size:undefined disposed:false
+60 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2flinux-arm 1164ms (cache miss)
+61 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-arm set size:undefined disposed:false
+62 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2flinux-arm64 1184ms (cache miss)
+63 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-arm64 set size:undefined disposed:false
+64 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2fdarwin-x64 1202ms (cache miss)
+65 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fdarwin-x64 set size:undefined disposed:false
+66 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2flinux-ia32 1204ms (cache miss)
+67 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-ia32 set size:undefined disposed:false
+68 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2flinux-x64 1203ms (cache miss)
+69 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-x64 set size:undefined disposed:false
+70 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2fwin32-x64 1215ms (cache miss)
+71 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fwin32-x64 set size:undefined disposed:false
+72 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2flinux-arm 1220ms (cache miss)
+73 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-arm set size:undefined disposed:false
+74 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2fwin32-ia32 1228ms (cache miss)
+75 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fwin32-ia32 set size:undefined disposed:false
+76 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2flinux-x64 1232ms (cache miss)
+77 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-x64 set size:undefined disposed:false
+78 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2fdarwin-x64 1251ms (cache miss)
+79 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2fdarwin-x64 set size:undefined disposed:false
+80 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2flinux-ia32 1263ms (cache miss)
+81 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2flinux-ia32 set size:undefined disposed:false
+82 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2fwin32-ia32 1365ms (cache miss)
+83 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fwin32-ia32 set size:undefined disposed:false
+84 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer%2fwin32-x64 1914ms (cache miss)
+85 silly packumentCache full:https://registry.npmjs.org/@ffprobe-installer%2fwin32-x64 set size:undefined disposed:false
+86 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer%2flinux-arm64 1928ms (cache miss)
+87 silly packumentCache full:https://registry.npmjs.org/@ffmpeg-installer%2flinux-arm64 set size:undefined disposed:false
+88 silly placeDep ROOT @ffmpeg-installer/darwin-arm64@4.1.5 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.5
+89 silly placeDep ROOT @ffmpeg-installer/darwin-x64@4.1.0 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.0
+90 silly placeDep ROOT @ffmpeg-installer/linux-arm@4.1.3 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.3
+91 silly placeDep ROOT @ffmpeg-installer/linux-arm64@4.1.4 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.4
+92 silly placeDep ROOT @ffmpeg-installer/linux-ia32@4.1.0 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.0
+93 silly placeDep ROOT @ffmpeg-installer/linux-x64@4.1.0 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.0
+94 silly placeDep ROOT @ffmpeg-installer/win32-ia32@4.1.0 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.0
+95 silly placeDep ROOT @ffmpeg-installer/win32-x64@4.1.0 OK for: @ffmpeg-installer/ffmpeg@1.1.0 want: 4.1.0
+96 silly placeDep ROOT @ffprobe-installer/darwin-arm64@5.0.1 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.0.1
+97 silly placeDep ROOT @ffprobe-installer/darwin-x64@5.1.0 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.1.0
+98 silly placeDep ROOT @ffprobe-installer/linux-arm@5.2.0 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.2.0
+99 silly placeDep ROOT @ffprobe-installer/linux-arm64@5.2.0 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.2.0
+100 silly placeDep ROOT @ffprobe-installer/linux-ia32@5.2.0 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.2.0
+101 silly placeDep ROOT @ffprobe-installer/linux-x64@5.2.0 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.2.0
+102 silly placeDep ROOT @ffprobe-installer/win32-ia32@5.1.0 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.1.0
+103 silly placeDep ROOT @ffprobe-installer/win32-x64@5.1.0 OK for: @ffprobe-installer/ffprobe@2.1.2 want: 5.1.0
+104 silly reify moves {}
+105 silly audit bulk request {
+105 silly audit   '@ffmpeg-installer/ffmpeg': [ '1.1.0' ],
+105 silly audit   '@ffprobe-installer/ffprobe': [ '2.1.2' ],
+105 silly audit   '@ffmpeg-installer/darwin-arm64': [ '4.1.5' ],
+105 silly audit   '@ffmpeg-installer/darwin-x64': [ '4.1.0' ],
+105 silly audit   '@ffmpeg-installer/linux-arm': [ '4.1.3' ],
+105 silly audit   '@ffmpeg-installer/linux-arm64': [ '4.1.4' ],
+105 silly audit   '@ffmpeg-installer/linux-ia32': [ '4.1.0' ],
+105 silly audit   '@ffmpeg-installer/linux-x64': [ '4.1.0' ],
+105 silly audit   '@ffmpeg-installer/win32-ia32': [ '4.1.0' ],
+105 silly audit   '@ffmpeg-installer/win32-x64': [ '4.1.0' ],
+105 silly audit   '@ffprobe-installer/darwin-arm64': [ '5.0.1' ],
+105 silly audit   '@ffprobe-installer/darwin-x64': [ '5.1.0' ],
+105 silly audit   '@ffprobe-installer/linux-arm': [ '5.2.0' ],
+105 silly audit   '@ffprobe-installer/linux-arm64': [ '5.2.0' ],
+105 silly audit   '@ffprobe-installer/linux-ia32': [ '5.2.0' ],
+105 silly audit   '@ffprobe-installer/linux-x64': [ '5.2.0' ],
+105 silly audit   '@ffprobe-installer/win32-ia32': [ '5.1.0' ],
+105 silly audit   '@ffprobe-installer/win32-x64': [ '5.1.0' ]
+105 silly audit }
+106 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffprobe-installer\win32-ia32
+107 silly reify mark deleted [
+107 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffprobe-installer\\win32-ia32'
+107 silly reify ]
+108 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffprobe-installer\linux-x64
+109 silly reify mark deleted [
+109 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffprobe-installer\\linux-x64'
+109 silly reify ]
+110 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffprobe-installer\linux-ia32
+111 silly reify mark deleted [
+111 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffprobe-installer\\linux-ia32'
+111 silly reify ]
+112 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffprobe-installer\linux-arm64
+113 silly reify mark deleted [
+113 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffprobe-installer\\linux-arm64'
+113 silly reify ]
+114 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffprobe-installer\linux-arm
+115 silly reify mark deleted [
+115 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffprobe-installer\\linux-arm'
+115 silly reify ]
+116 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffprobe-installer\darwin-x64
+117 silly reify mark deleted [
+117 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffprobe-installer\\darwin-x64'
+117 silly reify ]
+118 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffprobe-installer\darwin-arm64
+119 silly reify mark deleted [
+119 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffprobe-installer\\darwin-arm64'
+119 silly reify ]
+120 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffmpeg-installer\win32-ia32
+121 silly reify mark deleted [
+121 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffmpeg-installer\\win32-ia32'
+121 silly reify ]
+122 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffmpeg-installer\linux-x64
+123 silly reify mark deleted [
+123 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffmpeg-installer\\linux-x64'
+123 silly reify ]
+124 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffmpeg-installer\linux-ia32
+125 silly reify mark deleted [
+125 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffmpeg-installer\\linux-ia32'
+125 silly reify ]
+126 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffmpeg-installer\linux-arm64
+127 silly reify mark deleted [
+127 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffmpeg-installer\\linux-arm64'
+127 silly reify ]
+128 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffmpeg-installer\linux-arm
+129 silly reify mark deleted [
+129 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffmpeg-installer\\linux-arm'
+129 silly reify ]
+130 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffmpeg-installer\darwin-x64
+131 silly reify mark deleted [
+131 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffmpeg-installer\\darwin-x64'
+131 silly reify ]
+132 verbose reify failed optional dependency C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition\node_modules\@ffmpeg-installer\darwin-arm64
+133 silly reify mark deleted [
+133 silly reify   'C:\\Users\\sk281\\OneDrive\\Desktop\\Node\\Travel Buddy\\brag-output\\composition\\node_modules\\@ffmpeg-installer\\darwin-arm64'
+133 silly reify ]
+134 http cache @ffprobe-installer/win32-x64@https://registry.npmjs.org/@ffprobe-installer/win32-x64/-/win32-x64-5.1.0.tgz 1ms (cache hit)
+135 http cache @ffmpeg-installer/win32-x64@https://registry.npmjs.org/@ffmpeg-installer/win32-x64/-/win32-x64-4.1.0.tgz 0ms (cache hit)
+136 http cache @ffmpeg-installer/ffmpeg@https://registry.npmjs.org/@ffmpeg-installer/ffmpeg/-/ffmpeg-1.1.0.tgz 0ms (cache hit)
+137 silly tarball no local data for @ffprobe-installer/win32-x64@https://registry.npmjs.org/@ffprobe-installer/win32-x64/-/win32-x64-5.1.0.tgz. Extracting by manifest.
+138 http cache @ffprobe-installer/ffprobe@https://registry.npmjs.org/@ffprobe-installer/ffprobe/-/ffprobe-2.1.2.tgz 0ms (cache hit)
+139 silly tarball no local data for @ffmpeg-installer/win32-x64@https://registry.npmjs.org/@ffmpeg-installer/win32-x64/-/win32-x64-4.1.0.tgz. Extracting by manifest.
+140 silly tarball no local data for @ffmpeg-installer/ffmpeg@https://registry.npmjs.org/@ffmpeg-installer/ffmpeg/-/ffmpeg-1.1.0.tgz. Extracting by manifest.
+141 silly tarball no local data for @ffprobe-installer/ffprobe@https://registry.npmjs.org/@ffprobe-installer/ffprobe/-/ffprobe-2.1.2.tgz. Extracting by manifest.
+142 http fetch POST 200 https://registry.npmjs.org/-/npm/v1/security/advisories/bulk 355ms
+143 silly audit report {}
+144 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer/ffmpeg/-/ffmpeg-1.1.0.tgz 471ms (cache miss)
+145 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer/ffprobe/-/ffprobe-2.1.2.tgz 556ms (cache miss)
+146 http fetch GET 200 https://registry.npmjs.org/@ffprobe-installer/win32-x64/-/win32-x64-5.1.0.tgz 3403ms (cache miss)
+147 http fetch GET 200 https://registry.npmjs.org/@ffmpeg-installer/win32-x64/-/win32-x64-4.1.0.tgz 4635ms (cache miss)
+148 silly ADD node_modules/@ffprobe-installer/win32-x64
+149 silly ADD
+150 silly ADD
+151 silly ADD
+152 silly ADD
+153 silly ADD
+154 silly ADD
+155 silly ADD
+156 silly ADD node_modules/@ffmpeg-installer/win32-x64
+157 silly ADD
+158 silly ADD
+159 silly ADD
+160 silly ADD
+161 silly ADD
+162 silly ADD
+163 silly ADD
+164 silly ADD node_modules/@ffprobe-installer/ffprobe
+165 silly ADD node_modules/@ffmpeg-installer/ffmpeg
+166 verbose cwd C:\Users\sk281\OneDrive\Desktop\Node\Travel Buddy\brag-output\composition
+167 verbose os Windows_NT 10.0.26200
+168 verbose node v22.20.0
+169 verbose npm  v10.9.3
+170 verbose exit 0
+171 info ok

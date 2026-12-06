@@ -27,10 +27,18 @@ const createTripSchema = Joi.object({
 });
 
 const createExpenseSchema = Joi.object({
-  amount: Joi.number().positive().optional(),
-  description: Joi.string().trim().allow("").max(200),
+  amount: Joi.number().positive().empty("").optional(),
+  description: Joi.string().trim().allow("").max(200).optional(),
   category: Joi.string().valid("Flights", "Food", "Hotel", "Misc").default("Misc"),
-  splitEqually: Joi.boolean().default(true),
+  paidBy: Joi.string().hex().length(24).optional(),
+  splitType: Joi.string().valid("equal", "exact", "percentage").default("equal"),
+  splitWith: Joi.alternatives()
+    .try(
+      Joi.string().trim().allow(""),
+      Joi.array().items(Joi.string().hex().length(24))
+    )
+    .optional(),
+  splitEqually: Joi.boolean().optional(),
   receiptName: Joi.string().trim().allow("").max(200),
   receiptImage: Joi.string().trim().allow(""),
 });

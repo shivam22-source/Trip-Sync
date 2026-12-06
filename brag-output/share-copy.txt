@@ -1,0 +1,1 @@
+Introducing TripSync: plan group trips, approve compatible travelers, chat in realtime, and split expenses in one MERN app.

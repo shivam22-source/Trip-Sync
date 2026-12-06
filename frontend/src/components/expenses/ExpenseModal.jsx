@@ -75,6 +75,19 @@ function ExpenseModal({
           </label>
 
           <label className="block">
+            <span className="text-sm font-black text-slate-700">Category</span>
+            <select
+              value={form.category}
+              onChange={(event) => onFormChange("category", event.target.value)}
+              className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-bold text-slate-950 outline-none transition focus:border-slate-400 focus:bg-white"
+            >
+              {categories.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
             <span className="text-sm font-black text-slate-700">Who paid?</span>
             <select
               value={form.paidBy}
