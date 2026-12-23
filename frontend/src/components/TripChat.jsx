@@ -514,214 +514,347 @@ function TripChat({ tripId, canChat }) {
   const isLoadingList = mode === "dm" ? status.dmLoading : status.loading;
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-slate-950">Trip chat</h2>
-          <p className="mt-1 text-sm font-semibold text-slate-500">
-            {status.connected
-              ? `${onlineMembers.length} online`
-              : "Connecting socket..."}
-          </p>
-          {onlineMembers.length > 0 && mode === "group" && (
-            <p className="mt-1 text-xs font-bold text-slate-400">
-              {onlineMembers
-                .map((member) =>
-                  member._id === currentUserId ? "You" : member.name || "Traveler"
-                )
-                .join(", ")}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleShareTrip}
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 transition hover:border-slate-400 hover:text-slate-950"
-          >
-            Share trip
-          </button>
-          <span
-            className={`h-3 w-3 rounded-full ${
-              status.connected ? "bg-emerald-500" : "bg-amber-400"
-            }`}
-          />
-        </div>
-      </div>
-
-      {/* Mode Switcher: Group Chat vs Private 1-on-1 DMs */}
-      <div className="mt-4 flex gap-2 rounded-2xl bg-slate-100 p-1">
-        <button
-          type="button"
-          onClick={() => {
-            emitStopTyping();
-            setMode("group");
-          }}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition ${
-            mode === "group"
-              ? "bg-slate-950 text-white shadow-sm"
-              : "text-slate-600 hover:text-slate-950"
-          }`}
-        >
-          <Users size={14} />
-          Group chat
-        </button>
-        <button
-          type="button"
-          onClick={switchToPrivateMode}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition ${
-            mode === "dm"
-              ? "bg-slate-950 text-white shadow-sm"
-              : "text-slate-600 hover:text-slate-950"
-          }`}
-        >
-          <Lock size={14} />
-          Private chat
-          {totalUnreadDm > 0 && (
-            <span className="rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
-              {totalUnreadDm}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {mode === "dm" && (
-        <div className="mt-3">
-          {chatMembers.length ? (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {chatMembers.map((member) => {
-                const memberId = member._id.toString();
-                const isSelected = memberId === selectedMemberId;
-                const isOnline = onlineIdSet.has(memberId);
-                return (
-                  <button
-                    key={memberId}
-                    type="button"
-                    onClick={() => {
-                      emitStopTyping();
-                      setSelectedMemberId(memberId);
-                    }}
-                    className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
-                      isSelected
-                        ? "border-slate-950 bg-slate-950 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
-                    }`}
-                  >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        isOnline ? "bg-emerald-400" : "bg-slate-300"
-                      }`}
-                    />
-                    <span>{member.name || "Traveler"}</span>
-                    {member.unreadCount > 0 && !isSelected && (
-                      <span className="rounded-full bg-cyan-400 px-1.5 text-[10px] font-black text-slate-950">
-                        {member.unreadCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      {/* Desktop 2-pane layout / Mobile stacked with segmented switcher */}
+      <div className="flex flex-col md:grid md:h-[min(620px,calc(100dvh-220px))] md:min-h-[480px] md:grid-cols-[260px_minmax(0,1fr)]">
+        {/* Left Thread Rail (Desktop) */}
+        <aside className="hidden flex-col border-r border-line bg-paper/60 md:flex">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+                Trip rooms
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-ink-secondary">
+                {status.connected ? `${onlineMembers.length} online` : "Reconnecting…"}
+              </p>
             </div>
-          ) : (
-            <p className="rounded-2xl bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500">
-              Private chat unlocks once another traveler joins this trip.
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                status.connected ? "bg-online" : "bg-ochre"
+              }`}
+              title={status.connected ? "Connected" : "Connecting"}
+            />
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 space-y-4">
+            <div>
+              <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-faint">
+                Group
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  emitStopTyping();
+                  setMode("group");
+                }}
+                className={`mt-1.5 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+                  mode === "group"
+                    ? "bg-alpine-soft text-alpine"
+                    : "text-ink-secondary hover:bg-paper-sunk"
+                }`}
+              >
+                <Users size={16} />
+                <span className="truncate">Group chat</span>
+              </button>
+            </div>
+
+            <div>
+              <p className="flex items-center gap-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-faint">
+                <Lock size={11} />
+                Private DMs
+              </p>
+              <div className="mt-1.5 space-y-1">
+                {chatMembers.length ? (
+                  chatMembers.map((member) => {
+                    const memberId = member._id.toString();
+                    const isSelected = mode === "dm" && memberId === selectedMemberId;
+                    const isOnline = onlineIdSet.has(memberId);
+                    return (
+                      <button
+                        key={memberId}
+                        type="button"
+                        onClick={() => {
+                          emitStopTyping();
+                          setMode("dm");
+                          setSelectedMemberId(memberId);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition ${
+                          isSelected
+                            ? "bg-alpine-soft font-semibold text-alpine"
+                            : "font-medium text-ink-secondary hover:bg-paper-sunk"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-xs font-semibold text-alpine border border-line">
+                            {(member.name || "T").charAt(0).toUpperCase()}
+                            <span
+                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-paper ${
+                                isOnline ? "bg-online" : "bg-line-strong"
+                              }`}
+                            />
+                          </span>
+                          <span className="truncate">{member.name || "Traveler"}</span>
+                        </div>
+                        {member.unreadCount > 0 && !isSelected && (
+                          <span className="money rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {member.unreadCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                ) : (
+                  <p className="px-2 py-2 text-xs text-muted">
+                    Other members will appear here after acceptance.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-line p-3">
+            <button
+              type="button"
+              onClick={handleShareTrip}
+              className="h-9 w-full rounded-[10px] border border-line-strong bg-surface text-xs font-semibold text-ink transition hover:bg-surface-hover"
+            >
+              {shareStatus || "Share trip link"}
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Chat Pane */}
+        <div className="flex min-h-0 flex-1 flex-col">
+          {/* Header */}
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                {mode === "dm" && <Lock size={14} className="shrink-0 text-alpine" />}
+                <h2 className="truncate font-display text-xl font-medium text-ink">
+                  {mode === "dm"
+                    ? activeMember?.name || "Private chat"
+                    : "Group chat"}
+                </h2>
+              </div>
+              <p className="truncate text-xs text-muted">
+                {mode === "dm"
+                  ? onlineIdSet.has(selectedMemberId)
+                    ? "Online now · Private 1:1 thread"
+                    : "Private 1:1 thread"
+                  : status.connected
+                    ? `${onlineMembers.length} online${
+                        onlineMembers.length
+                          ? ` · ${onlineMembers
+                              .map((m) => (m._id === currentUserId ? "You" : m.name || "Traveler"))
+                              .join(", ")}`
+                          : ""
+                      }`
+                    : "Connecting socket…"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 md:hidden">
+              <button
+                type="button"
+                onClick={handleShareTrip}
+                className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink-secondary"
+              >
+                Share
+              </button>
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  status.connected ? "bg-online" : "bg-ochre"
+                }`}
+              />
+            </div>
+          </div>
+
+          {/* Mobile Mode Switcher */}
+          <div className="border-b border-line px-4 py-2.5 md:hidden">
+            <div className="flex gap-1.5 rounded-xl bg-paper-sunk p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  emitStopTyping();
+                  setMode("group");
+                }}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+                  mode === "group"
+                    ? "border border-line bg-surface text-ink"
+                    : "text-muted"
+                }`}
+              >
+                <Users size={13} />
+                Group
+              </button>
+              <button
+                type="button"
+                onClick={switchToPrivateMode}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+                  mode === "dm"
+                    ? "border border-line bg-surface text-ink"
+                    : "text-muted"
+                }`}
+              >
+                <Lock size={13} />
+                Private
+                {totalUnreadDm > 0 && (
+                  <span className="money rounded-full bg-terracotta px-1.5 text-[10px] font-bold text-white">
+                    {totalUnreadDm}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {mode === "dm" && chatMembers.length > 0 && (
+              <div className="mt-2.5 flex gap-2 overflow-x-auto pb-0.5">
+                {chatMembers.map((member) => {
+                  const memberId = member._id.toString();
+                  const isSelected = memberId === selectedMemberId;
+                  const isOnline = onlineIdSet.has(memberId);
+                  return (
+                    <button
+                      key={memberId}
+                      type="button"
+                      onClick={() => {
+                        emitStopTyping();
+                        setSelectedMemberId(memberId);
+                      }}
+                      className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        isSelected
+                          ? "border-alpine bg-alpine text-white"
+                          : "border-line bg-surface text-ink-secondary"
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          isOnline ? "bg-online" : "bg-line-strong"
+                        }`}
+                      />
+                      <span>{member.name || "Traveler"}</span>
+                      {member.unreadCount > 0 && !isSelected && (
+                        <span className="money rounded-full bg-terracotta px-1.5 text-[10px] font-bold text-white">
+                          {member.unreadCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {status.error && (
+            <p className="mx-4 mt-3 rounded-xl border border-terracotta-line bg-terracotta-soft px-3.5 py-2 text-xs font-semibold text-terracotta">
+              {status.error}
             </p>
           )}
-        </div>
-      )}
 
-      {shareStatus && (
-        <p className="mt-3 text-xs font-bold text-emerald-700">{shareStatus}</p>
-      )}
+          {/* Message Stream */}
+          <div
+            ref={scrollContainerRef}
+            className="h-80 flex-1 overflow-y-auto bg-paper/45 px-4 py-4 sm:px-5 md:h-auto"
+          >
+            {isLoadingList ? (
+              <p className="text-sm text-muted">Loading messages…</p>
+            ) : mode === "dm" && !selectedMemberId ? (
+              <p className="text-sm text-muted">
+                Private chat unlocks once another traveler joins this trip.
+              </p>
+            ) : displayedMessages.length ? (
+              <div className="space-y-3">
+                {displayedMessages.map((message) => {
+                  const senderId = message.sender?._id || message.sender;
+                  const isOwnMessage = senderId === currentUserId;
+                  const timeLabel = message.createdAt
+                    ? new Intl.DateTimeFormat("en-IN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }).format(new Date(message.createdAt))
+                    : "";
 
-      {status.error && (
-        <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
-          {status.error}
-        </p>
-      )}
-
-      <div
-        ref={scrollContainerRef}
-        className="mt-4 h-80 overflow-y-auto rounded-2xl bg-slate-50 p-4"
-      >
-        {isLoadingList ? (
-          <p className="text-sm font-semibold text-slate-500">
-            Loading messages...
-          </p>
-        ) : mode === "dm" && !selectedMemberId ? (
-          <p className="text-sm font-semibold text-slate-500">
-            Select a trip member to start a private conversation.
-          </p>
-        ) : displayedMessages.length ? (
-          <div className="space-y-3">
-            {displayedMessages.map((message) => {
-              const senderId = message.sender?._id || message.sender;
-              const isOwnMessage = senderId === currentUserId;
-
-              return (
-                <div
-                  key={message._id || `${message.createdAt}-${message.content}`}
-                  className={`flex ${isOwnMessage ? "justify-end" : "justify-start"}`}
-                >
-                  <div
-                    className={`max-w-[82%] rounded-2xl px-4 py-3 ${
-                      isOwnMessage
-                        ? "bg-slate-950 text-white"
-                        : "bg-white text-slate-800 shadow-sm"
-                    }`}
-                  >
-                    <p className="text-xs font-black opacity-70">
-                      {isOwnMessage ? "You" : message.sender?.name || "Traveler"}
-                    </p>
-                    <p className="mt-1 text-sm leading-6">{message.content}</p>
-                  </div>
-                </div>
-              );
-            })}
+                  return (
+                    <div
+                      key={message._id || `${message.createdAt}-${message.content}`}
+                      className={`flex ${isOwnMessage ? "justify-end" : "justify-start"}`}
+                    >
+                      <div
+                        className={`max-w-[82%] rounded-2xl px-4 py-2.5 ${
+                          isOwnMessage
+                            ? "rounded-br-sm bg-alpine text-white"
+                            : "rounded-bl-sm border border-line bg-surface text-ink"
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p
+                            className={`text-[11px] font-semibold ${
+                              isOwnMessage ? "text-alpine-soft" : "text-muted"
+                            }`}
+                          >
+                            {isOwnMessage ? "You" : message.sender?.name || "Traveler"}
+                          </p>
+                          {timeLabel && (
+                            <span
+                              className={`money text-[10px] ${
+                                isOwnMessage ? "text-white/65" : "text-faint"
+                              }`}
+                            >
+                              {timeLabel}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm leading-6">{message.content}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">
+                {mode === "dm" && activeMember
+                  ? `No private messages with ${activeMember.name} yet. Say hi!`
+                  : "No messages yet. Start the conversation."}
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="text-sm font-semibold text-slate-500">
-            {mode === "dm" && activeMember
-              ? `No private messages with ${activeMember.name} yet. Say hi!`
-              : "No messages yet. Send the first one."}
-          </p>
-        )}
-      </div>
 
-      <div className="mt-2 min-h-[1.25rem]">
-        {typingLabel && (
-          <p className="text-xs font-bold text-teal-700">{typingLabel}</p>
-        )}
+          {/* Typing Indicator + Composer */}
+          <div className="border-t border-line bg-surface px-4 pb-3 pt-2 sm:px-5">
+            <div className="min-h-[18px]">
+              {typingLabel && (
+                <p className="text-xs font-medium text-sage">{typingLabel}</p>
+              )}
+            </div>
+            <form onSubmit={handleSend} className="mt-1 flex gap-2.5">
+              <input
+                value={messageText}
+                onChange={handleInputChange}
+                maxLength={2000}
+                disabled={mode === "dm" && !selectedMemberId}
+                aria-label={mode === "dm" ? "Private message" : "Message"}
+                className="h-11 min-w-0 flex-1 rounded-[10px] border border-line bg-paper px-3.5 text-base font-medium text-ink outline-none transition placeholder:text-faint focus:border-alpine focus:bg-surface disabled:opacity-60 sm:text-sm"
+                placeholder={
+                  mode === "dm"
+                    ? activeMember
+                      ? `Private message to ${activeMember.name}…`
+                      : "Wait for a member to join…"
+                    : "Type a message…"
+                }
+              />
+              <button
+                disabled={
+                  status.sending ||
+                  !status.connected ||
+                  !messageText.trim() ||
+                  (mode === "dm" && !selectedMemberId)
+                }
+                className="h-11 shrink-0 rounded-[10px] bg-alpine px-5 text-sm font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-50"
+              >
+                {status.sending ? "Sending…" : "Send"}
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
-
-      <form onSubmit={handleSend} className="mt-2 flex gap-3">
-        <input
-          value={messageText}
-          onChange={handleInputChange}
-          maxLength={2000}
-          disabled={mode === "dm" && !selectedMemberId}
-          aria-label={mode === "dm" ? "Private message" : "Message"}
-          className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-slate-950 focus:bg-white disabled:opacity-60"
-          placeholder={
-            mode === "dm"
-              ? activeMember
-                ? `Private message to ${activeMember.name}...`
-                : "Wait for a member to join..."
-              : "Type a message"
-          }
-        />
-        <button
-          disabled={
-            status.sending ||
-            !status.connected ||
-            !messageText.trim() ||
-            (mode === "dm" && !selectedMemberId)
-          }
-          className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-slate-800 disabled:opacity-60"
-        >
-          {status.sending ? "Sending..." : "Send"}
-        </button>
-      </form>
     </div>
   );
 }

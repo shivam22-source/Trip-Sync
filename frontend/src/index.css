@@ -1,5 +1,53 @@
 @import "tailwindcss";
 
+@theme {
+  /* Surfaces — subtle sage-mist paper palette */
+  --color-paper: #F6F8F5;
+  --color-paper-sunk: #EBF0EA;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #F2F5F1;
+
+  /* 1px Hairline Borders */
+  --color-line: #DCE4DA;
+  --color-line-strong: #C2CEC0;
+  --color-line-subtle: #E8EDE7;
+
+  /* Deep Pine Ink & Neutral Text */
+  --color-ink: #16241E;
+  --color-ink-secondary: #37473F;
+  --color-muted: #5B6B63;
+  --color-faint: #87948D;
+
+  /* Brand Accent — Deep Alpine Green */
+  --color-alpine: #1E4335;
+  --color-alpine-hover: #17352A;
+  --color-alpine-soft: #E2EDE6;
+  --color-alpine-line: #BDD1C4;
+
+  /* Semantic Accents */
+  --color-sage: #2E6A50;
+  --color-sage-soft: #E7F2EC;
+  --color-sage-line: #BFD8CA;
+  --color-online: #3A8D66;
+
+  --color-terracotta: #B24C34;
+  --color-terracotta-soft: #FAF0EC;
+  --color-terracotta-line: #E9C8BE;
+
+  --color-ochre: #8C6220;
+  --color-ochre-soft: #FBF4E6;
+  --color-ochre-line: #E8D5AF;
+
+  /* Typography */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Flat Hairline Elevation */
+  --shadow-lift: 0 4px 16px -4px rgba(22, 36, 30, 0.08), 0 1px 2px rgba(22, 36, 30, 0.04);
+  --shadow-sheet: 0 18px 48px -12px rgba(22, 36, 30, 0.16), 0 1px 3px rgba(22, 36, 30, 0.06);
+  --shadow-popover: 0 12px 32px -8px rgba(22, 36, 30, 0.14), 0 0 0 1px #DCE4DA;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -11,10 +59,11 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: #f8fafc;
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 button,
@@ -25,10 +74,20 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -37,5 +96,14 @@ textarea {
 }
 
 .animate-rise {
-  animation: rise 0.6s ease both;
+  animation: rise 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise {
+    animation: none;
+  }
 }

@@ -6,12 +6,7 @@ import {
   ReceiptIndianRupee,
   Utensils,
 } from "lucide-react";
-
-const moneyFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 2,
-});
+import { formatINR } from "../../utils/format";
 
 const categoryIcons = {
   Flights: Plane,
@@ -24,47 +19,55 @@ function ExpenseCard({ expense }) {
   const Icon = categoryIcons[expense.category] || ReceiptIndianRupee;
 
   return (
-    <article className="flex flex-col gap-4 border-b border-slate-100 p-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
-          <Icon size={20} />
+    <article className="flex min-h-14 flex-col gap-3 border-b border-line-subtle px-5 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper-sunk text-alpine">
+          <Icon size={18} strokeWidth={1.8} />
         </div>
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-black text-slate-950">{expense.description}</h3>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">{expense.category}</span>
+            <h3 className="truncate text-sm font-semibold text-ink">
+              {expense.description}
+            </h3>
+            <span className="rounded-full bg-paper-sunk px-2 py-0.5 text-[11px] font-semibold text-muted">
+              {expense.category}
+            </span>
           </div>
-          <p className="mt-1 text-sm font-semibold text-slate-500">Paid by {expense.paidBy}</p>
-          {expense.myShare !== null && (
-            <p className="mt-1 text-xs font-black text-slate-700">
-              Your share: {moneyFormatter.format(expense.myShare)}
-            </p>
-          )}
-          {(expense.receiptName || expense.receiptImage) && (
-            expense.receiptImage ? (
+          <p className="mt-0.5 text-xs text-muted">
+            Paid by <span className="font-medium text-ink-secondary">{expense.paidBy}</span>
+            <span className="mx-1.5 text-line-strong">·</span>
+            <span className="money">{expense.date}</span>
+          </p>
+          {(expense.receiptName || expense.receiptImage) &&
+            (expense.receiptImage ? (
               <a
                 href={expense.receiptImage}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-alpine underline-offset-2 hover:underline"
               >
-                <Image size={14} />
+                <Image size={13} />
                 {expense.receiptName || "View receipt"}
               </a>
             ) : (
-              <p className="mt-1 flex items-center gap-1 text-xs font-bold text-slate-400">
-                <Image size={14} />
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-faint">
+                <Image size={13} />
                 {expense.receiptName}
               </p>
-            )
-          )}
+            ))}
         </div>
       </div>
 
-      <div className="flex items-end justify-between gap-4 sm:block sm:text-right">
-        <p className="text-lg font-black text-slate-950">{moneyFormatter.format(expense.amount)}</p>
-        <p className="mt-1 text-xs font-bold text-slate-400">{expense.date}</p>
+      <div className="flex items-baseline justify-between gap-4 sm:block sm:shrink-0 sm:text-right">
+        <p className="money text-base font-semibold text-ink">
+          {formatINR(expense.amount, { decimals: 2 })}
+        </p>
+        {expense.myShare !== null && (
+          <p className="money mt-0.5 text-xs font-medium text-muted">
+            Your share {formatINR(expense.myShare, { decimals: 2 })}
+          </p>
+        )}
       </div>
     </article>
   );

@@ -2,6 +2,7 @@ const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 
 const User = require("../models/User");
+const { emailBloomFilter } = require("../utils/bloomFilter");
 
 function getGoogleName(profile, email) {
   if (profile.displayName) {
@@ -75,6 +76,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
             googleId: profile.id,
             profilePhoto: googlePhoto,
           });
+          emailBloomFilter.add(email);
 
           return done(null, user);
         } catch (error) {

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Compass, Plus, Search, X } from "lucide-react";
+import CreateTripDrawer from "../components/CreateTripDrawer";
 import TripCard from "../components/TripCard";
 import { api } from "../services/api";
 
-
-const initialForm = {
+const initialTripForm = {
   title: "",
   destination: "",
   description: "",
@@ -12,43 +12,36 @@ const initialForm = {
   endDate: "",
   category: "peaceful",
   budget: "medium",
-  budgetPerDay: {
-    min: 800,
-    max: 3000,
-  },
-  maxMembers: 4,
+  maxMembers: 6,
+  smokingAllowed: false,
+  drinkingAllowed: false,
+  genderPreference: "any",
   coverImage: null,
-  filters: {
-    smokingAllowed: false,
-    drinkingAllowed: false,
-    genderPreference: "any",
-  },
 };
 
-const budgetRangeMap = {
-  low: { min: 100, max: 800 },
-  medium: { min: 800, max: 3000 },
-  high: { min: 3000, max: 10000 },
+const initialFilters = {
+  q: "",
+  category: "all",
+  budget: "all",
+  genderPreference: "all",
+  smokingAllowed: false,
+  drinkingAllowed: false,
 };
 
-const budgetText = {
-  low: "Low: Rs 100-800/day",
-  medium: "Medium: Rs 800-3000/day",
-  high: "High: Rs 3000+/day",
-};
+const vibeOptions = ["all", "peaceful", "adventure", "trek", "party", "luxury"];
+
+function getBudgetRange(budget) {
+  if (budget === "low") return { min: 100, max: 800 };
+  if (budget === "high") return { min: 3000, max: 10000 };
+  return { min: 800, max: 3000 };
+}
 
 function TripsPage() {
-  const navigate = useNavigate();
   const [trips, setTrips] = useState([]);
-  const [form, setForm] = useState(initialForm);
-  const [filters, setFilters] = useState({
-    q: "",
-    category: "all",
-    budget: "all",
-    smokingAllowed: false,
-    drinkingAllowed: false,
-    genderPreference: "any",
-  });
+  const [filters, setFilters] = useState(initialFilters);
+  const [form, setForm] = useState(initialTripForm);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerError, setDrawerError] = useState("");
   const [status, setStatus] = useState({
     loading: true,
     saving: false,
@@ -56,27 +49,30 @@ function TripsPage() {
     success: "",
   });
 
-  const loadTrips = useCallback(async (signal) => {
-    setStatus((current) => ({ ...current, loading: true, error: "" }));
+  const loadTrips = useCallback(
+    async (signal) => {
+      setStatus((current) => ({ ...current, loading: true, error: "" }));
 
-    try {
-      const data = await api.getTrips({
-        ...filters,
-        smokingAllowed: filters.smokingAllowed ? "true" : "",
-        drinkingAllowed: filters.drinkingAllowed ? "true" : "",
-      });
-      if (signal?.cancelled) return;
-      setTrips(Array.isArray(data) ? data : []);
-      setStatus((current) => ({ ...current, loading: false }));
-    } catch (error) {
-      if (signal?.cancelled) return;
-      setStatus((current) => ({
-        ...current,
-        loading: false,
-        error: error.message,
-      }));
-    }
-  }, [filters]);
+      try {
+        const data = await api.getTrips({
+          ...filters,
+          smokingAllowed: filters.smokingAllowed ? "true" : "",
+          drinkingAllowed: filters.drinkingAllowed ? "true" : "",
+        });
+        if (signal?.cancelled) return;
+        setTrips(Array.isArray(data) ? data : []);
+        setStatus((current) => ({ ...current, loading: false }));
+      } catch (error) {
+        if (signal?.cancelled) return;
+        setStatus((current) => ({
+          ...current,
+          loading: false,
+          error: error.message,
+        }));
+      }
+    },
+    [filters]
+  );
 
   useEffect(() => {
     const signal = { cancelled: false };
@@ -90,471 +86,290 @@ function TripsPage() {
     };
   }, [loadTrips, filters.q]);
 
+  const summary = useMemo(() => {
+    const openCount = trips.filter(
+      (trip) =>
+        trip.status !== "full" &&
+        (trip.currentMembers?.length || 0) < (trip.maxMembers || 0)
+    ).length;
+    const destinations = new Set(
+      trips.map((trip) => trip.destination?.toLowerCase().trim()).filter(Boolean)
+    ).size;
+    return { total: trips.length, openCount, destinations };
+  }, [trips]);
+
+  const hasActiveFilters =
+    Boolean(filters.q) ||
+    filters.category !== "all" ||
+    filters.budget !== "all" ||
+    filters.genderPreference !== "all" ||
+    filters.smokingAllowed ||
+    filters.drinkingAllowed;
+
   function updateForm(event) {
-    const { files, name, type, value } = event.target;
-
+    const { files, name, type, value, checked } = event.target;
+    setDrawerError("");
     if (type === "file") {
-      setForm((current) => ({
-        ...current,
-        [name]: files?.[0] || null,
-      }));
-      return;
+      setForm((current) => ({ ...current, [name]: files?.[0] || null }));
+    } else if (type === "checkbox") {
+      setForm((current) => ({ ...current, [name]: checked }));
+    } else {
+      setForm((current) => ({ ...current, [name]: value }));
     }
-
-    setForm((current) => {
-      if (name === "budget") {
-        return {
-          ...current,
-          budget: value,
-          budgetPerDay: budgetRangeMap[value],
-        };
-      }
-
-      return { ...current, [name]: value };
-    });
-  }
-
-  function updateTripFilter(event) {
-    const { name, type, checked, value } = event.target;
-    setForm((current) => ({
-      ...current,
-      filters: {
-        ...current.filters,
-        [name]: type === "checkbox" ? checked : value,
-      },
-    }));
-  }
-
-  function updateSearchFilter(event) {
-    const { name, type, checked, value } = event.target;
-    setFilters((current) => ({
-      ...current,
-      [name]: type === "checkbox" ? checked : value,
-    }));
   }
 
   async function handleCreateTrip(event) {
     event.preventDefault();
+    if (
+      form.startDate &&
+      form.endDate &&
+      new Date(form.endDate) < new Date(form.startDate)
+    ) {
+      setDrawerError("End date must be on or after the start date.");
+      return;
+    }
+
+    setDrawerError("");
     setStatus((current) => ({ ...current, saving: true, error: "", success: "" }));
 
     try {
-      // Trip creation includes an optional image, so this one request uses
-      // FormData. The backend still saves normal fields + Cloudinary URL.
-      const tripData = new FormData();
-      tripData.append("title", form.title);
-      tripData.append("destination", form.destination);
-      tripData.append("description", form.description);
-      tripData.append("startDate", form.startDate);
-      tripData.append("endDate", form.endDate);
-      tripData.append("category", form.category);
-      tripData.append("budget", form.budget);
-      tripData.append("maxMembers", Number(form.maxMembers));
-      tripData.append(
-        "budgetPerDay",
+      const payload = new FormData();
+      payload.append("title", form.title);
+      payload.append("destination", form.destination);
+      payload.append("description", form.description);
+      payload.append("startDate", form.startDate);
+      payload.append("endDate", form.endDate);
+      payload.append("category", form.category);
+      payload.append("budget", form.budget);
+      payload.append("budgetPerDay", JSON.stringify(getBudgetRange(form.budget)));
+      payload.append("maxMembers", String(form.maxMembers));
+      payload.append(
+        "filters",
         JSON.stringify({
-          min: Number(form.budgetPerDay.min),
-          max: Number(form.budgetPerDay.max),
+          smokingAllowed: form.smokingAllowed,
+          drinkingAllowed: form.drinkingAllowed,
+          genderPreference: form.genderPreference,
         })
       );
-      tripData.append("filters", JSON.stringify(form.filters));
+      if (form.coverImage) payload.append("coverImage", form.coverImage);
 
-      if (form.coverImage) {
-        tripData.append("coverImage", form.coverImage);
-      }
-
-      const data = await api.createTrip(tripData);
-      setForm(initialForm);
+      await api.createTrip(payload);
+      setForm(initialTripForm);
+      setDrawerOpen(false);
       setStatus((current) => ({
         ...current,
         saving: false,
-        success: "Trip created successfully.",
+        success: "Trip published successfully.",
       }));
-      navigate(`/trips/${data.trip._id}`);
+      loadTrips();
     } catch (error) {
-      setStatus((current) => ({
-        ...current,
-        saving: false,
-        error: error.message,
-      }));
+      setDrawerError(error.message);
+      setStatus((current) => ({ ...current, saving: false }));
     }
   }
 
-  const visibleTrips = useMemo(() => trips, [trips]);
-  const tripMetrics = useMemo(() => {
-    const openTrips = visibleTrips.filter((trip) => trip.status === "open").length;
-    const destinationCount = new Set(
-      visibleTrips.map((trip) => trip.destination?.trim()).filter(Boolean)
-    ).size;
-    const seatsListed = visibleTrips.reduce(
-      (total, trip) => total + Number(trip.maxMembers || 0),
-      0
-    );
-
-    return [
-      { label: "Matching trips", value: visibleTrips.length },
-      { label: "Open to join", value: openTrips },
-      { label: "Destinations", value: destinationCount },
-      { label: "Seats listed", value: seatsListed },
-    ];
-  }, [visibleTrips]);
-
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      {/* Compact Editorial Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-black uppercase tracking-[0.2em] text-teal-700">
-            Find a group
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-sage">
+            Explore
           </p>
-          <h1 className="mt-3 text-4xl font-black text-slate-950">
-            Explore trips that match your comfort and budget
+          <h1 className="mt-1 font-display text-3xl font-medium tracking-[-0.02em] text-ink sm:text-[2.5rem]">
+            Where to next?
           </h1>
-          <p className="mt-3 max-w-2xl text-slate-600">
-            Search by destination, vibe, daily budget, and group rules. If you
-            like a plan, request to join and the trip admin will review your
-            travel profile.
+          <p className="money mt-2 text-sm text-muted">
+            {status.loading
+              ? "Loading open trips…"
+              : `${summary.total} matching · ${summary.openCount} open to join · ${summary.destinations} destinations`}
           </p>
         </div>
+
         <button
-          onClick={() => document.getElementById("create-trip-form")?.scrollIntoView()}
-          className="w-fit shrink-0 whitespace-nowrap rounded-full bg-slate-950 px-5 py-3 text-center text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-slate-800"
+          type="button"
+          onClick={() => {
+            setDrawerError("");
+            setDrawerOpen(true);
+          }}
+          className="inline-flex h-11 w-fit shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] bg-alpine px-5 text-sm font-semibold text-white transition hover:bg-alpine-hover"
         >
+          <Plus size={17} />
           Create trip
         </button>
-        </div>
+      </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {tripMetrics.map((metric) => (
-            <div
-              key={metric.label}
-              className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4"
-            >
-              <p className="text-2xl font-black text-slate-950">
-                {status.loading ? "--" : metric.value}
-              </p>
-              <p className="mt-1 text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                {metric.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Unified Sticky Filter Toolbar */}
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-3 sm:p-4">
+        <div className="grid gap-3 md:grid-cols-[1.4fr_repeat(2,minmax(0,1fr))_auto]">
+          <div className="relative">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
+            />
+            <input
+              value={filters.q}
+              onChange={(e) => setFilters((c) => ({ ...c, q: e.target.value }))}
+              placeholder="Search destination or trip…"
+              aria-label="Search trips"
+              className="h-10 w-full rounded-[10px] border border-line bg-paper pl-10 pr-3 text-sm font-medium text-ink outline-none transition placeholder:text-faint focus:border-alpine focus:bg-surface"
+            />
+          </div>
 
-      <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
-          <input
-            name="q"
-            value={filters.q}
-            onChange={updateSearchFilter}
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-slate-950 focus:bg-white"
-            placeholder="Search destination"
-          />
           <select
-            name="category"
-            value={filters.category}
-            onChange={updateSearchFilter}
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-slate-950 focus:bg-white"
-          >
-            <option value="all">All vibes</option>
-            <option value="peaceful">Peaceful</option>
-            <option value="adventure">Adventure</option>
-            <option value="trek">Trek</option>
-            <option value="party">Party</option>
-            <option value="luxury">Luxury</option>
-          </select>
-          <select
-            name="budget"
             value={filters.budget}
-            onChange={updateSearchFilter}
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-slate-950 focus:bg-white"
+            onChange={(e) => setFilters((c) => ({ ...c, budget: e.target.value }))}
+            aria-label="Budget filter"
+            className="h-10 rounded-[10px] border border-line bg-paper px-3 text-sm font-medium text-ink outline-none focus:border-alpine"
           >
-            <option value="all">All budgets</option>
-            <option value="low">Low budget</option>
-            <option value="medium">Medium budget</option>
-            <option value="high">High budget</option>
+            <option value="all">Any budget</option>
+            <option value="low">Low (₹100–800/day)</option>
+            <option value="medium">Medium (₹800–3,000/day)</option>
+            <option value="high">High (₹3,000+/day)</option>
           </select>
+
           <select
-            name="genderPreference"
             value={filters.genderPreference}
-            onChange={updateSearchFilter}
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-slate-950 focus:bg-white"
+            onChange={(e) =>
+              setFilters((c) => ({ ...c, genderPreference: e.target.value }))
+            }
+            aria-label="Group preference filter"
+            className="h-10 rounded-[10px] border border-line bg-paper px-3 text-sm font-medium text-ink outline-none focus:border-alpine"
           >
-            <option value="any">Any group</option>
-            <option value="male">Male preferred</option>
-            <option value="female">Female preferred</option>
+            <option value="all">Any group</option>
+            <option value="any">Mixed open</option>
+            <option value="male">Male only</option>
+            <option value="female">Female only</option>
           </select>
-          <button
-            type="button"
-            onClick={loadTrips}
-            className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-slate-800"
-          >
-            Search
-          </button>
-        </div>
 
-        <div className="mt-3 flex flex-wrap gap-3">
-          <label className="flex items-center gap-2 rounded-full bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700">
-            <input
-              name="smokingAllowed"
-              type="checkbox"
-              checked={filters.smokingAllowed}
-              onChange={updateSearchFilter}
-              className="h-4 w-4 accent-slate-950"
-            />
-            Smoking allowed
-          </label>
-          <label className="flex items-center gap-2 rounded-full bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700">
-            <input
-              name="drinkingAllowed"
-              type="checkbox"
-              checked={filters.drinkingAllowed}
-              onChange={updateSearchFilter}
-              className="h-4 w-4 accent-slate-950"
-            />
-            Drinking allowed
-          </label>
-        </div>
-      </section>
-
-      <section className="mt-6 grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className="space-y-4 lg:sticky lg:top-24">
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-black text-slate-950">Create trip</h2>
-            <form
-              id="create-trip-form"
-              onSubmit={handleCreateTrip}
-              className="mt-5 space-y-4"
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => setFilters(initialFilters)}
+              className="inline-flex h-10 items-center justify-center gap-1 rounded-[10px] border border-line bg-paper px-3 text-xs font-semibold text-ink-secondary transition hover:bg-paper-sunk"
             >
-                {[
-                  ["title", "Trip title", "Goa beach reset"],
-                  ["destination", "Destination", "Goa"],
-                ].map(([name, label, placeholder]) => (
-                  <label key={name} className="block">
-                    <span className="text-sm font-bold text-slate-700">{label}</span>
-                    <input
-                      name={name}
-                      value={form[name]}
-                      onChange={updateForm}
-                      required
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-slate-950 focus:bg-white"
-                      placeholder={placeholder}
-                    />
-                  </label>
-                ))}
+              <X size={14} />
+              Clear
+            </button>
+          )}
+        </div>
 
-                <label className="block">
-                  <span className="text-sm font-bold text-slate-700">
-                    Description
-                  </span>
-                  <textarea
-                    name="description"
-                    value={form.description}
-                    onChange={updateForm}
-                    rows="3"
-                    className="mt-2 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-slate-950 focus:bg-white"
-                    placeholder="Short plan, vibe, and expectations"
-                  />
-                </label>
-
-                <label className="block rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
-                  <span className="text-sm font-bold text-slate-700">
-                    Trip cover image
-                  </span>
-                  <input
-                    name="coverImage"
-                    type="file"
-                    accept="image/*"
-                    onChange={updateForm}
-                    className="mt-3 w-full text-sm font-semibold text-slate-600 file:mr-4 file:rounded-full file:border-0 file:bg-slate-950 file:px-4 file:py-2 file:text-sm file:font-black file:text-white"
-                  />
-                  {form.coverImage && (
-                    <p className="mt-2 truncate text-xs font-bold text-slate-500">
-                      Selected: {form.coverImage.name}
-                    </p>
-                  )}
-                </label>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block">
-                    <span className="text-sm font-bold text-slate-700">Start</span>
-                    <input
-                      name="startDate"
-                      type="datetime-local"
-                      value={form.startDate}
-                      onChange={updateForm}
-                      required
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold outline-none focus:border-slate-950"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-sm font-bold text-slate-700">End</span>
-                    <input
-                      name="endDate"
-                      type="datetime-local"
-                      value={form.endDate}
-                      onChange={updateForm}
-                      required
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold outline-none focus:border-slate-950"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <label className="block">
-                    <span className="text-sm font-bold text-slate-700">Vibe</span>
-                    <select
-                      name="category"
-                      value={form.category}
-                      onChange={updateForm}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold outline-none focus:border-slate-950"
-                    >
-                      <option value="peaceful">Peaceful</option>
-                      <option value="adventure">Adventure</option>
-                      <option value="trek">Trek</option>
-                      <option value="party">Party</option>
-                      <option value="luxury">Luxury</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="text-sm font-bold text-slate-700">Budget</span>
-                    <select
-                      name="budget"
-                      value={form.budget}
-                      onChange={updateForm}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold outline-none focus:border-slate-950"
-                    >
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                    </select>
-                    <p className="mt-1 text-xs font-bold text-slate-500">
-                      {budgetText[form.budget]}
-                    </p>
-                  </label>
-                  <label className="block">
-                    <span className="text-sm font-bold text-slate-700">Seats</span>
-                    <input
-                      name="maxMembers"
-                      type="number"
-                      min="2"
-                      value={form.maxMembers}
-                      onChange={updateForm}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold outline-none focus:border-slate-950"
-                    />
-                  </label>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-sm font-black text-slate-900">
-                    Trip access filters
-                  </p>
-                  <div className="mt-3 grid gap-3">
-                    <label className="flex items-center justify-between rounded-xl bg-white px-3 py-2">
-                      <span className="text-sm font-bold text-slate-700">
-                        Smoking allowed
-                      </span>
-                      <input
-                        name="smokingAllowed"
-                        type="checkbox"
-                        checked={form.filters.smokingAllowed}
-                        onChange={updateTripFilter}
-                        className="h-5 w-5 accent-slate-950"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between rounded-xl bg-white px-3 py-2">
-                      <span className="text-sm font-bold text-slate-700">
-                        Drinking allowed
-                      </span>
-                      <input
-                        name="drinkingAllowed"
-                        type="checkbox"
-                        checked={form.filters.drinkingAllowed}
-                        onChange={updateTripFilter}
-                        className="h-5 w-5 accent-slate-950"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="text-sm font-bold text-slate-700">
-                        Gender preference
-                      </span>
-                      <select
-                        name="genderPreference"
-                        value={form.filters.genderPreference}
-                        onChange={updateTripFilter}
-                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-slate-950"
-                      >
-                        <option value="any">Any</option>
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                      </select>
-                    </label>
-                  </div>
-                </div>
-
+        {/* Vibe Pills + Rule Toggles */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3">
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+            {vibeOptions.map((vibe) => {
+              const active = filters.category === vibe;
+              return (
                 <button
-                  disabled={status.saving}
-                  className="w-full rounded-2xl bg-slate-950 px-5 py-3 font-black text-white transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:opacity-60"
+                  key={vibe}
+                  type="button"
+                  onClick={() => setFilters((c) => ({ ...c, category: vibe }))}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${
+                    active
+                      ? "bg-alpine text-white"
+                      : "bg-paper-sunk text-ink-secondary hover:bg-alpine-soft hover:text-alpine"
+                  }`}
                 >
-                  {status.saving ? "Creating..." : "Create trip"}
+                  {vibe === "all" ? "All vibes" : vibe}
                 </button>
-            </form>
+              );
+            })}
           </div>
 
-        </aside>
-
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="mb-5 flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">
-                Results
-              </p>
-              <h2 className="mt-1 text-2xl font-black text-slate-950">
-                Available trips
-              </h2>
-            </div>
-            <span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-sm font-black text-slate-600">
-              {status.loading ? "Loading..." : `${visibleTrips.length} found`}
-            </span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink-secondary">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5">
+              <input
+                type="checkbox"
+                checked={filters.smokingAllowed}
+                onChange={(e) =>
+                  setFilters((c) => ({ ...c, smokingAllowed: e.target.checked }))
+                }
+                className="h-3.5 w-3.5 accent-alpine"
+              />
+              Smoking ok
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5">
+              <input
+                type="checkbox"
+                checked={filters.drinkingAllowed}
+                onChange={(e) =>
+                  setFilters((c) => ({ ...c, drinkingAllowed: e.target.checked }))
+                }
+                className="h-3.5 w-3.5 accent-alpine"
+              />
+              Drinking ok
+            </label>
           </div>
-
-          {status.error && (
-            <p className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
-              {status.error}
-            </p>
-          )}
-          {status.success && (
-            <p className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">
-              {status.success}
-            </p>
-          )}
-
-          {status.loading ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {[1, 2, 3, 4].map((item) => (
-                <div
-                  key={item}
-                  className="h-80 animate-pulse rounded-2xl bg-slate-200"
-                />
-              ))}
-            </div>
-          ) : visibleTrips.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleTrips.map((trip) => (
-                <TripCard key={trip._id} trip={trip} />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <h2 className="text-2xl font-black text-slate-950">
-                No trips found
-              </h2>
-              <p className="mt-2 text-slate-600">
-                Try clearing filters or create the first invitation.
-              </p>
-            </div>
-          )}
-        </section>
+        </div>
       </section>
+
+      {status.success && (
+        <p className="mt-5 rounded-xl border border-sage-line bg-sage-soft px-4 py-3 text-sm font-medium text-sage">
+          {status.success}
+        </p>
+      )}
+      {status.error && (
+        <p className="mt-5 rounded-xl border border-terracotta-line bg-terracotta-soft px-4 py-3 text-sm font-medium text-terracotta">
+          {status.error}
+        </p>
+      )}
+
+      {/* Full-Width Trip Card Grid */}
+      <section className="mt-6">
+        {status.loading ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div
+                key={n}
+                className="overflow-hidden rounded-2xl border border-line bg-surface"
+              >
+                <div className="aspect-[4/3] animate-pulse bg-paper-sunk" />
+                <div className="space-y-3 p-5">
+                  <div className="h-5 w-2/3 animate-pulse rounded bg-paper-sunk" />
+                  <div className="h-4 w-1/3 animate-pulse rounded bg-paper-sunk" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-paper-sunk" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : trips.length ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {trips.map((trip) => (
+              <TripCard key={trip._id} trip={trip} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-16 text-center">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-paper-sunk text-alpine">
+              <Compass size={22} />
+            </div>
+            <h2 className="mt-4 font-display text-2xl font-medium text-ink">
+              No matching trips yet
+            </h2>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
+              Try loosening your filters, or start the first trip for your destination.
+            </p>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-[10px] bg-alpine px-5 text-sm font-semibold text-white transition hover:bg-alpine-hover"
+            >
+              <Plus size={16} />
+              Create trip
+            </button>
+          </div>
+        )}
+      </section>
+
+      <CreateTripDrawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        form={form}
+        onChange={updateForm}
+        onSubmit={handleCreateTrip}
+        saving={status.saving}
+        error={drawerError}
+      />
     </main>
   );
 }

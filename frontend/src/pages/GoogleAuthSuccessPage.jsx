@@ -30,11 +30,11 @@ function GoogleAuthSuccessPage() {
   }, [navigate, searchParams]);
 
   return (
-    <main className="grid min-h-[calc(100vh-96px)] place-items-center px-4">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-        <p className="text-lg font-black text-slate-950">Signing you in...</p>
-        <p className="mt-2 text-sm font-semibold text-slate-500">
-          Please wait while TripSync finishes Google login.
+    <main className="grid min-h-[calc(100svh-4rem)] place-items-center bg-paper px-4">
+      <div className="rounded-2xl border border-line bg-surface p-8 text-center">
+        <p className="font-display text-2xl font-medium text-ink">Signing you in…</p>
+        <p className="mt-2 text-sm text-muted">
+          Finishing Google sign-in with TripSync.
         </p>
       </div>
     </main>

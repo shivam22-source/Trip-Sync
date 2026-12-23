@@ -1,105 +1,111 @@
+import { motion } from "framer-motion";
+import { MapPin, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-
-const budgetLabel = {
-  low: "Rs 100-800/day",
-  medium: "Rs 800-3000/day",
-  high: "Rs 3000+/day",
-};
-
-function formatDate(date) {
-  if (!date) {
-    return "Date pending";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-  }).format(new Date(date));
-}
+import {
+  formatDateRange,
+  formatTripBudget,
+  getMonogramTone,
+} from "../utils/format";
 
 function TripCard({ trip }) {
+  const membersCount = trip.currentMembers?.length || 0;
+  const maxMembers = trip.maxMembers || 0;
+  const isOpen = trip.status !== "full" && membersCount < maxMembers;
+  const adminName = trip.admin?.name || "Travel host";
+  const initial = (trip.destination || trip.title || "T").trim().charAt(0).toUpperCase();
+  const monoTone = getMonogramTone(trip.destination || trip.title || "");
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-36 overflow-hidden bg-slate-200">
+    <motion.div
+      whileHover={{ y: -4, rotateX: 1.5, rotateY: -1.5 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      style={{ transformPerspective: 900 }}
+      className="h-full"
+    >
+    <Link
+      to={`/trips/${trip._id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-[border-color,box-shadow] duration-200 ease-out hover:border-line-strong hover:shadow-[var(--shadow-lift)]"
+    >
+      {/* Cover Image — fixed 4:3 ratio, zero loud gradient fallback */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-sunk">
         {trip.coverImage ? (
           <img
             src={trip.coverImage}
             alt={trip.title}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#0f172a,#0f766e,#f59e0b)] text-5xl font-black text-white/80">
-            {trip.destination?.slice(0, 1) || "T"}
+          <div className={`grid h-full w-full place-items-center ${monoTone}`}>
+            <span className="font-display text-6xl font-medium opacity-75">
+              {initial}
+            </span>
           </div>
         )}
-        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-800 shadow-sm">
-          {trip.category || "peaceful"}
+        <span className="absolute left-3 top-3 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
+          {trip.category || "Trip"}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
+      {/* Content */}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="line-clamp-2 text-xl font-black text-slate-950">
-              {trip.title}
-            </h2>
-            <p className="mt-1 text-sm font-semibold text-slate-500">
-              {trip.destination}
-            </p>
-          </div>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-            {trip.status || "open"}
+          <h3 className="line-clamp-2 font-display text-xl font-medium leading-[1.2] tracking-[-0.01em] text-ink">
+            {trip.title}
+          </h3>
+          <span
+            className={`mt-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold ${
+              isOpen ? "text-sage" : "text-muted"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isOpen ? "bg-online" : "bg-faint"
+              }`}
+            />
+            {isOpen ? "Open" : "Full"}
           </span>
         </div>
 
-        <p className="mt-4 line-clamp-2 min-h-10 text-sm leading-5 text-slate-600">
-          {trip.description || "A fresh trip invitation waiting for the right travel buddies."}
+        <p className="mt-1.5 flex items-center gap-1.5 truncate text-sm text-muted">
+          <MapPin size={14} className="shrink-0" />
+          <span className="truncate">{trip.destination}</span>
         </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-          <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-xs font-bold uppercase text-slate-400">Dates</p>
-            <p className="mt-1 font-bold text-slate-800">
-              {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
-            </p>
-          </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-xs font-bold uppercase text-slate-400">Budget</p>
-            <p className="mt-1 font-bold text-slate-800">
-              {budgetLabel[trip.budget] || trip.budget || "Balanced spend"}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {trip.filters?.smokingAllowed && (
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-              Smoking allowed
-            </span>
-          )}
-          {trip.filters?.drinkingAllowed && (
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-              Drinking allowed
-            </span>
-          )}
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold capitalize text-slate-600">
-            {trip.filters?.genderPreference || "any"} group
+        {/* Clean tabular metadata row (no double-nested grey boxes) */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-secondary">
+          <span className="money">{formatDateRange(trip.startDate, trip.endDate)}</span>
+          <span className="text-line-strong">·</span>
+          <span className="money font-semibold text-alpine">
+            {formatTripBudget(trip.budgetPerDay)}
           </span>
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-          <p className="text-sm font-semibold text-slate-500">
-            By {trip.admin?.name || "Trip admin"}
-          </p>
-          <Link
-            to={`/trips/${trip._id}`}
-            className="rounded-full bg-slate-950 px-4 py-2 text-sm font-bold text-white transition hover:bg-slate-800"
-          >
-            View
-          </Link>
+        {/* Footer anchored on one horizontal datum across row */}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line-subtle pt-3.5 mt-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-alpine-soft text-[11px] font-semibold text-alpine">
+              {trip.admin?.profilePhoto ? (
+                <img
+                  src={trip.admin.profilePhoto}
+                  alt={adminName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                adminName.charAt(0).toUpperCase()
+              )}
+            </span>
+            <span className="truncate text-xs font-medium text-muted">
+              {adminName}
+            </span>
+          </div>
+          <span className="money inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-secondary">
+            <Users size={13} />
+            {membersCount}/{maxMembers}
+          </span>
         </div>
       </div>
-    </article>
+    </Link>
+    </motion.div>
   );
 }
 

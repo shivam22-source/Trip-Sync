@@ -14,6 +14,8 @@ const { publisher, subscriber } = require("./config/realtime.redis");
 const bullmqRedis = require("./config/bullmq.redis");
 const { NOTIFICATION_CHANNEL } = require("./services/realtime.service");
 const { startWorker } = require("./workers/reminder.worker");
+const User = require("./models/User");
+const { warmEmailBloomFilter } = require("./utils/bloomFilter");
 
 const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
@@ -111,6 +113,7 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("MongoDB connected");
+    warmEmailBloomFilter(User).catch(() => {});
     server.listen(PORT, () => {
       console.log(`Server running on ${PORT}`);
     });

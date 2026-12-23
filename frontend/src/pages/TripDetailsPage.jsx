@@ -1,155 +1,179 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  Calendar,
+  Lock,
+  MapPin,
+  MessageSquare,
+  ReceiptIndianRupee,
+  Sparkles,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ExpenseDashboard from "../components/expenses/ExpenseDashboard";
 import TripAiPlanner from "../components/TripAiPlanner";
 import TripChat from "../components/TripChat";
 import { api, getStoredUser, getToken } from "../services/api";
-
-function formatDate(date) {
-  if (!date) {
-    return "Not set";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(date));
-}
-
-function formatBudget(trip) {
-  if (!trip) {
-    return "medium";
-  }
-
-  if (!trip.budgetPerDay) {
-    if (trip.budget) {
-      return trip.budget;
-    }
-
-    return "medium";
-  }
-
-  if (trip.budget === "high") {
-    return `Rs ${trip.budgetPerDay.min}+ / person / day`;
-  }
-
-  return `Rs ${trip.budgetPerDay.min}-${trip.budgetPerDay.max} / person / day`;
-}
+import {
+  formatDateRange,
+  formatTripBudget,
+  getMonogramTone,
+} from "../utils/format";
 
 function AiCompatibilityCard({ compatibility }) {
-  if (!compatibility) {
-    return null;
-  }
+  if (!compatibility) return null;
 
-  const score = Number(compatibility.score) || 0;
+  const score = Math.max(0, Math.min(100, Number(compatibility.score) || 0));
+  const barTone =
+    score >= 75 ? "bg-sage" : score >= 50 ? "bg-ochre" : "bg-terracotta";
+  const textTone =
+    score >= 75
+      ? "text-sage"
+      : score >= 50
+        ? "text-ochre"
+        : "text-terracotta";
 
   return (
-    <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
+    <div className="mt-4 rounded-xl border border-line bg-surface p-3.5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-          AI compatibility
+        <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+          Compatibility match
         </p>
-        <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-black capitalize text-white">
-          {compatibility.label || "medium"} match
+        <span className={`money text-sm font-semibold ${textTone}`}>
+          {score}% · {compatibility.label || "medium"}
         </span>
       </div>
-      <p className="mt-2 text-2xl font-black text-slate-950">{score}%</p>
-      <p className="mt-2 text-sm font-semibold leading-6">
-        {compatibility.reason}
-      </p>
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-paper-sunk">
+        <div
+          className={`h-full rounded-full transition-all ${barTone}`}
+          style={{ width: `${score}%` }}
+        />
+      </div>
+      {compatibility.reason && (
+        <p className="mt-2 max-w-[60ch] text-xs leading-5 text-muted">
+          {compatibility.reason}
+        </p>
+      )}
     </div>
   );
 }
 
 function getPersonTags(person) {
   const tags = [];
-
-  if (person.occupation) {
-    tags.push(person.occupation);
-  }
-
-  if (person.languages) {
-    tags.push(person.languages);
-  }
-
-  if (person.preferences && person.preferences.vibe) {
-    tags.push(person.preferences.vibe);
-  }
-
-  if (person.travelProfile && person.travelProfile.travelStyle) {
-    tags.push(person.travelProfile.travelStyle);
-  }
-
-  if (person.travelProfile && person.travelProfile.groupRole) {
-    tags.push(person.travelProfile.groupRole);
-  }
-
-  if (person.preferences && person.preferences.budget) {
-    tags.push(`${person.preferences.budget} budget`);
-  }
-
+  if (person.occupation) tags.push(person.occupation);
+  if (person.languages) tags.push(person.languages);
+  if (person.preferences?.vibe) tags.push(person.preferences.vibe);
+  if (person.travelProfile?.travelStyle) tags.push(person.travelProfile.travelStyle);
+  if (person.travelProfile?.groupRole) tags.push(person.travelProfile.groupRole);
+  if (person.preferences?.budget) tags.push(`${person.preferences.budget} budget`);
   return tags;
 }
 
 function ProfileSummary({ person }) {
-  if (!person) {
-    return null;
-  }
+  if (!person) return null;
 
   const locationDetails = [person.age, person.gender, person.city]
     .filter(Boolean)
-    .join(" | ");
+    .join(" · ");
   const tags = getPersonTags(person);
   const travelProfile = person.travelProfile || {};
-  const hasTravelNotes = travelProfile.whyTravel || travelProfile.boundaries;
 
   return (
-    <div>
-      <p className="font-black text-slate-950">{person.name || "Traveler"}</p>
-      <p className="text-sm font-semibold text-slate-500">
-        {locationDetails}
-      </p>
-      <p className="text-sm font-semibold text-slate-500">{person.email}</p>
+    <div className="min-w-0">
+      <div className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-alpine-soft text-sm font-semibold text-alpine">
+          {person.profilePhoto ? (
+            <img
+              src={person.profilePhoto}
+              alt={person.name || "Traveler"}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            (person.name || "T").charAt(0).toUpperCase()
+          )}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-display text-lg font-medium text-ink">
+            {person.name || "Traveler"}
+          </p>
+          <p className="truncate text-xs text-muted">
+            {locationDetails || person.email}
+          </p>
+        </div>
+      </div>
+
       {person.bio && (
-        <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
+        <p className="mt-3 max-w-[60ch] text-sm leading-6 text-ink-secondary">
           {person.bio}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {tags.map((item) => (
+
+      {tags.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {tags.map((item, idx) => (
             <span
-              key={item}
-              className="rounded-full bg-white px-3 py-1 text-xs font-bold capitalize text-slate-600"
+              key={`${item}-${idx}`}
+              className="rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-medium capitalize text-ink-secondary"
             >
               {item}
             </span>
           ))}
-      </div>
-      {hasTravelNotes && (
-        <div className="mt-3 grid gap-2 text-sm leading-6 text-slate-600">
+        </div>
+      )}
+
+      {(travelProfile.whyTravel || travelProfile.boundaries) && (
+        <div className="mt-3 space-y-1 text-xs leading-5 text-muted">
           {travelProfile.whyTravel && (
             <p>
-              <span className="font-bold text-slate-800">Why travel: </span>
+              <span className="font-semibold text-ink-secondary">Why travel: </span>
               {travelProfile.whyTravel}
             </p>
           )}
           {travelProfile.boundaries && (
             <p>
-              <span className="font-bold text-slate-800">Comfort notes: </span>
+              <span className="font-semibold text-ink-secondary">Comfort notes: </span>
               {travelProfile.boundaries}
             </p>
           )}
         </div>
       )}
+
       <AiCompatibilityCard compatibility={person.aiCompatibility} />
     </div>
   );
 }
 
+function LockedPanel({ title, description }) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center">
+      <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-paper-sunk text-alpine">
+        <Lock size={18} />
+      </div>
+      <h2 className="mt-4 font-display text-2xl font-medium text-ink">{title}</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+const TAB_ITEMS = [
+  { id: "overview", label: "Overview", Icon: Calendar },
+  { id: "itinerary", label: "Itinerary", Icon: Sparkles },
+  { id: "chat", label: "Chat", Icon: MessageSquare },
+  { id: "expenses", label: "Expenses", Icon: ReceiptIndianRupee },
+  { id: "people", label: "People", Icon: Users },
+];
+
 function TripDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = TAB_ITEMS.some((t) => t.id === searchParams.get("tab"))
+    ? searchParams.get("tab")
+    : "overview";
+
   const user = getStoredUser();
   const isLoggedIn = Boolean(getToken());
   const [trip, setTrip] = useState(null);
@@ -163,35 +187,14 @@ function TripDetailsPage() {
   });
 
   const isAdmin = useMemo(() => {
-    if (!trip || !user) {
-      return false;
-    }
+    if (!trip || !user?._id) return false;
+    const adminId = trip.admin?._id || trip.admin;
+    return adminId ? user._id === adminId : false;
+  }, [trip, user?._id]);
 
-    let adminId = trip.admin;
-
-    if (trip.admin && trip.admin._id) {
-      adminId = trip.admin._id;
-    }
-
-    if (!user._id || !adminId) {
-      return false;
-    }
-
-    return user._id === adminId;
-  }, [trip, user]);
-
-  let canChat = false;
-  let hasTripMemberAccess = false;
-
-  if (isAdmin) {
-    canChat = true;
-    hasTripMemberAccess = true;
-  }
-
-  if (trip && trip.viewerRequestStatus === "accepted") {
-    canChat = true;
-    hasTripMemberAccess = true;
-  }
+  const hasTripMemberAccess =
+    isAdmin || trip?.viewerRequestStatus === "accepted";
+  const canChat = hasTripMemberAccess;
 
   const loadTrip = useCallback(async () => {
     setStatus((current) => ({ ...current, loading: true, error: "" }));
@@ -210,10 +213,7 @@ function TripDetailsPage() {
   }, [id]);
 
   const loadAdminData = useCallback(async () => {
-    if (!isAdmin) {
-      return;
-    }
-
+    if (!isAdmin) return;
     try {
       const data = await api.getPendingRequests(id);
       setRequests(data.requests || []);
@@ -229,6 +229,10 @@ function TripDetailsPage() {
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  function setTab(tabId) {
+    setSearchParams({ tab: tabId }, { replace: true });
+  }
 
   async function runAction(action, successMessage, actionName = "working") {
     setStatus((current) => ({
@@ -276,20 +280,22 @@ function TripDetailsPage() {
 
   if (status.loading && !trip) {
     return (
-      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="h-[520px] animate-pulse rounded-3xl bg-slate-200" />
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="h-[420px] animate-pulse rounded-2xl border border-line bg-paper-sunk" />
       </main>
     );
   }
 
   if (status.error && !trip) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-3xl font-black text-slate-950">Trip not available</h1>
-        <p className="mt-3 text-slate-600">{status.error}</p>
+      <main className="mx-auto max-w-2xl px-4 py-16 text-center">
+        <h1 className="font-display text-3xl font-medium text-ink">
+          Trip not available
+        </h1>
+        <p className="mt-2 text-sm text-muted">{status.error}</p>
         <Link
           to="/trips"
-          className="mt-6 inline-flex rounded-full bg-slate-950 px-5 py-3 text-sm font-black text-white"
+          className="mt-6 inline-flex h-11 items-center rounded-[10px] bg-alpine px-5 text-sm font-semibold text-white"
         >
           Back to trips
         </Link>
@@ -297,268 +303,408 @@ function TripDetailsPage() {
     );
   }
 
+  const initial = (trip.destination || trip.title || "T").charAt(0).toUpperCase();
+  const monoTone = getMonogramTone(trip.destination || trip.title || "");
+  const membersCount = trip.currentMembers?.length || 0;
+
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <Link to="/trips" className="text-sm font-black text-slate-500 hover:text-slate-950">
-        Back to trips
+    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <Link
+        to="/trips"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-ink"
+      >
+        <ArrowLeft size={16} />
+        All trips
       </Link>
 
-      <section className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        {trip.coverImage && (
-          <div className="h-64 overflow-hidden bg-slate-100 sm:h-80">
+      {/* Editorial Trip Cover Banner */}
+      <section className="mt-4 overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="relative aspect-[16/9] max-h-[340px] w-full overflow-hidden lg:aspect-[21/9]">
+          {trip.coverImage ? (
             <img
               src={trip.coverImage}
               alt={trip.title}
               className="h-full w-full object-cover"
             />
-          </div>
-        )}
-        <div className="grid lg:grid-cols-[1fr_380px]">
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-black uppercase tracking-wide text-teal-700">
-                {trip.category}
-              </span>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black uppercase tracking-wide text-emerald-700">
-                {trip.status}
+          ) : (
+            <div className={`grid h-full w-full place-items-center ${monoTone}`}>
+              <span className="font-display text-7xl font-medium opacity-70">
+                {initial}
               </span>
             </div>
-            <h1 className="mt-5 text-4xl font-black leading-tight text-slate-950 sm:text-5xl">
-              {trip.title}
-            </h1>
-            <p className="mt-3 text-xl font-bold text-slate-500">
-              {trip.destination}
-            </p>
-            <p className="mt-6 max-w-3xl text-base leading-8 text-slate-600">
-              {trip.description || "No description added yet."}
-            </p>
-
-            <div className="mt-8 grid gap-3 sm:grid-cols-3">
-              {[
-                ["Start", formatDate(trip.startDate)],
-                ["End", formatDate(trip.endDate)],
-                ["Budget", formatBudget(trip)],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-2xl bg-slate-50 p-4">
-                  <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-                    {label}
-                  </p>
-                  <p className="mt-2 font-black capitalize text-slate-900">{value}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-sm font-black text-slate-950">
-                Trip access preferences
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700">
-                  {trip.filters?.smokingAllowed
-                    ? "Smoking allowed"
-                    : "No smoking"}
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#16241E]/70 via-[#16241E]/15 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5 text-white sm:flex-row sm:items-end sm:justify-between sm:p-7">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-paper/95 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
+                  {trip.category || "Trip"}
                 </span>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700">
-                  {trip.filters?.drinkingAllowed
-                    ? "Drinking allowed"
-                    : "No drinking"}
-                </span>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold capitalize text-slate-700">
-                  {trip.filters?.genderPreference || "any"} group
+                <span className="rounded-full bg-alpine px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-white">
+                  {trip.status}
                 </span>
               </div>
-            </div>
-          </div>
-
-          <aside className="border-t border-slate-200 bg-slate-50 p-6 lg:border-l lg:border-t-0">
-            <p className="text-sm font-black uppercase tracking-wide text-slate-400">
-              Admin
-            </p>
-            <p className="mt-2 text-lg font-black text-slate-950">
-              {trip.admin?.name || "Trip admin"}
-            </p>
-            <p className="text-sm font-semibold text-slate-500">
-              {trip.admin?.email}
-            </p>
-
-            <div className="mt-6 rounded-2xl bg-white p-4">
-              <p className="text-sm font-black text-slate-950">Members visible</p>
-              <p className="mt-1 text-sm text-slate-500">
-                {trip.currentMembers?.length || 0} of {trip.maxMembers} seats
+              <h1 className="mt-2 font-display text-3xl font-medium leading-[1.1] tracking-[-0.02em] sm:text-4xl">
+                {trip.title}
+              </h1>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/90">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin size={14} />
+                  {trip.destination}
+                </span>
+                <span>·</span>
+                <span className="money">
+                  {formatDateRange(trip.startDate, trip.endDate)}
+                </span>
+                <span>·</span>
+                <span className="money">
+                  {membersCount}/{trip.maxMembers} seats
+                </span>
               </p>
             </div>
 
-            <div className="mt-6 space-y-3">
+            <div className="flex shrink-0 gap-2">
               {!isLoggedIn ? (
                 <Link
                   to="/login"
-                  className="block rounded-2xl bg-slate-950 px-5 py-3 text-center font-black text-white"
+                  className="inline-flex h-10 items-center rounded-[10px] bg-surface px-4 text-sm font-semibold text-ink"
                 >
-                  Login to join
+                  Sign in to join
                 </Link>
               ) : !isAdmin ? (
                 trip.viewerRequestStatus === "pending" ? (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-center font-black text-amber-800">
+                  <span className="inline-flex h-10 items-center rounded-[10px] border border-ochre-line bg-ochre-soft px-4 text-sm font-semibold text-ochre">
                     Request pending
-                  </div>
+                  </span>
                 ) : trip.viewerRequestStatus === "accepted" ? (
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-center font-black text-emerald-700">
-                    You are accepted
-                  </div>
+                  <span className="inline-flex h-10 items-center rounded-[10px] border border-sage-line bg-sage-soft px-4 text-sm font-semibold text-sage">
+                    Joined crew
+                  </span>
                 ) : trip.viewerRequestStatus === "rejected" ? (
-                  <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-center font-black text-red-700">
-                    Request rejected
-                  </div>
+                  <span className="inline-flex h-10 items-center rounded-[10px] border border-terracotta-line bg-terracotta-soft px-4 text-sm font-semibold text-terracotta">
+                    Request declined
+                  </span>
                 ) : (
                   <button
+                    type="button"
                     onClick={() =>
-                      runAction(() => api.joinTrip(id), "Join request sent.")
+                      runAction(
+                        () => api.joinTrip(id),
+                        "Join request sent.",
+                        "join"
+                      )
                     }
                     disabled={Boolean(status.action)}
-                    className="w-full rounded-2xl bg-slate-950 px-5 py-3 font-black text-white transition hover:-translate-y-0.5 disabled:opacity-60"
+                    className="h-10 rounded-[10px] bg-surface px-5 text-sm font-semibold text-ink transition hover:bg-paper-sunk disabled:opacity-60"
                   >
-                    {status.action ? "Working..." : "Request to join"}
+                    {status.action === "join" ? "Sending…" : "Request to join"}
                   </button>
                 )
               ) : (
                 <button
+                  type="button"
                   onClick={handleDeleteTrip}
                   disabled={Boolean(status.action)}
-                  className="w-full rounded-2xl border border-red-200 bg-red-50 px-5 py-3 font-black text-red-700 transition hover:-translate-y-0.5 disabled:opacity-60"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-white/30 bg-[#16241E]/60 px-4 text-sm font-semibold text-white transition hover:bg-terracotta"
                 >
-                  Delete trip
+                  <Trash2 size={15} />
+                  Delete
                 </button>
               )}
             </div>
-
-            {status.error && (
-              <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
-                {status.error}
-              </p>
-            )}
-            {status.success && (
-              <p className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-700">
-                {status.success}
-              </p>
-            )}
-          </aside>
+          </div>
         </div>
       </section>
 
-      {hasTripMemberAccess && (
-        <TripAiPlanner
-          key={trip._id}
-          trip={trip}
-          isAdmin={isAdmin}
-          onPlanSaved={(aiItinerary) =>
-            setTrip((current) => ({ ...current, aiItinerary }))
-          }
-        />
+      {status.error && (
+        <p className="mt-4 rounded-xl border border-terracotta-line bg-terracotta-soft px-4 py-3 text-sm font-medium text-terracotta">
+          {status.error}
+        </p>
+      )}
+      {status.success && (
+        <p className="mt-4 rounded-xl border border-sage-line bg-sage-soft px-4 py-3 text-sm font-medium text-sage">
+          {status.success}
+        </p>
       )}
 
-      <section className="mt-6 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-black text-slate-950">Pending requests</h2>
-          {!isAdmin ? (
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Only the trip admin can view and accept pending requests.
-            </p>
-          ) : status.requestsError ? (
-            <p className="mt-3 text-sm font-bold text-red-700">
-              {status.requestsError}
-            </p>
-          ) : requests.length ? (
-            <div className="mt-5 space-y-3">
-              {requests.map((request) => (
-                <div
-                  key={request._id}
-                  className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <ProfileSummary person={request.userId} />
-                  <div className="flex gap-2">
-                    <button
-                      disabled={Boolean(status.action)}
-                      onClick={() =>
-                        runAction(
-                          () => api.acceptRequest(id, request._id),
-                          "Request accepted.",
-                          "accept"
-                        )
-                      }
-                      className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-black text-white disabled:opacity-60"
-                    >
-                      Accept
-                    </button>
-                    <button
-                      disabled={Boolean(status.action)}
-                      onClick={() =>
-                        runAction(
-                          () => api.rejectRequest(id, request._id),
-                          "Request rejected.",
-                          "reject"
-                        )
-                      }
-                      className="rounded-full bg-slate-200 px-4 py-2 text-sm font-black text-slate-700 disabled:opacity-60"
-                    >
-                      Reject
-                    </button>
+      {/* Sticky Underline Workspace Tabs */}
+      <nav
+        aria-label="Trip sections"
+        className="sticky top-16 z-30 mt-6 flex gap-1 overflow-x-auto border-b border-line bg-paper pt-1"
+      >
+        {TAB_ITEMS.map(({ id: tabId, label, Icon }) => {
+          const isActive = activeTab === tabId;
+          const badgeCount =
+            tabId === "people" && isAdmin && requests.length > 0
+              ? requests.length
+              : 0;
+
+          return (
+            <button
+              key={tabId}
+              type="button"
+              onClick={() => setTab(tabId)}
+              className={`relative flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors ${
+                isActive ? "text-ink" : "text-muted hover:text-ink"
+              } ${
+                isActive
+                  ? "after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-alpine"
+                  : ""
+              }`}
+            >
+              <Icon size={16} strokeWidth={1.8} />
+              {label}
+              {badgeCount > 0 && (
+                <span className="money rounded-full bg-terracotta px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {badgeCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Active Tab Body */}
+      <div key={activeTab} className="animate-rise mt-6">
+        {activeTab === "overview" && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:col-span-8">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-sage">
+                About this trip
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-medium text-ink">
+                Trip overview
+              </h2>
+              <p className="mt-3 max-w-[65ch] text-sm leading-7 text-ink-secondary">
+                {trip.description || "No description added yet."}
+              </p>
+
+              <div className="mt-6 grid grid-cols-1 divide-y divide-line border-y border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="py-3.5 sm:pr-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    Schedule
+                  </p>
+                  <p className="money mt-1 text-sm font-semibold text-ink">
+                    {formatDateRange(trip.startDate, trip.endDate)}
+                  </p>
+                </div>
+                <div className="py-3.5 sm:px-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    Daily budget
+                  </p>
+                  <p className="money mt-1 text-sm font-semibold text-alpine">
+                    {formatTripBudget(trip.budgetPerDay)}
+                  </p>
+                </div>
+                <div className="py-3.5 sm:pl-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    Seats filled
+                  </p>
+                  <p className="money mt-1 text-sm font-semibold text-ink">
+                    {membersCount} of {trip.maxMembers}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-2">
+                <span className="rounded-full bg-paper-sunk px-3 py-1 text-xs font-medium text-ink-secondary">
+                  {trip.filters?.smokingAllowed ? "Smoking allowed" : "No smoking"}
+                </span>
+                <span className="rounded-full bg-paper-sunk px-3 py-1 text-xs font-medium text-ink-secondary">
+                  {trip.filters?.drinkingAllowed ? "Drinking allowed" : "No drinking"}
+                </span>
+                <span className="rounded-full bg-paper-sunk px-3 py-1 text-xs font-medium capitalize text-ink-secondary">
+                  {trip.filters?.genderPreference || "any"} group
+                </span>
+              </div>
+            </section>
+
+            <aside className="space-y-4 lg:col-span-4">
+              <div className="rounded-2xl border border-line bg-surface p-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+                  Trip host
+                </p>
+                <div className="mt-3 flex items-center gap-3">
+                  <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-alpine-soft text-sm font-semibold text-alpine">
+                    {trip.admin?.profilePhoto ? (
+                      <img
+                        src={trip.admin.profilePhoto}
+                        alt={trip.admin?.name || "Host"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      (trip.admin?.name || "T").charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-lg font-medium text-ink">
+                      {trip.admin?.name || "Trip admin"}
+                    </p>
+                    {trip.admin?.email && (
+                      <p className="truncate text-xs text-muted">
+                        {trip.admin.email}
+                      </p>
+                    )}
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              No pending requests yet.
-            </p>
-          )}
-        </div>
+              </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-black text-slate-950">Accepted members</h2>
-          {!hasTripMemberAccess ? (
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Member profiles are visible after the admin accepts your join
-              request.
-            </p>
-          ) : trip.currentMembers?.length ? (
-            <div className="mt-5 space-y-3">
-              {trip.currentMembers.map((member) => (
-                <div key={member._id} className="rounded-2xl bg-slate-50 p-4">
-                  <ProfileSummary person={member} />
+              {hasTripMemberAccess && (
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setTab("chat")}
+                    className="rounded-2xl border border-line bg-surface p-4 text-left transition hover:border-line-strong"
+                  >
+                    <MessageSquare size={18} className="text-alpine" />
+                    <p className="mt-2 text-sm font-semibold text-ink">Open chat</p>
+                    <p className="text-xs text-muted">Group & DMs</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab("expenses")}
+                    className="rounded-2xl border border-line bg-surface p-4 text-left transition hover:border-line-strong"
+                  >
+                    <ReceiptIndianRupee size={18} className="text-alpine" />
+                    <p className="mt-2 text-sm font-semibold text-ink">Split bills</p>
+                    <p className="text-xs text-muted">₹ ledger</p>
+                  </button>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Member profiles are visible only to the admin and accepted trip
-              members.
-            </p>
-          )}
-        </div>
-      </section>
-
-      <section className="mt-6">
-        <TripChat tripId={id} canChat={canChat} />
-      </section>
-
-      <section className="mt-6">
-        {hasTripMemberAccess ? (
-          <ExpenseDashboard tripId={id} />
-        ) : (
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-              Expense splitter
-            </p>
-            <h2 className="mt-1 text-2xl font-black text-slate-950">
-              Expenses unlock after acceptance
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
-              Once the trip admin accepts your request, you can view balances,
-              add expenses, and settle payments with the group.
-            </p>
+              )}
+            </aside>
           </div>
         )}
-      </section>
+
+        {activeTab === "itinerary" &&
+          (hasTripMemberAccess ? (
+            <TripAiPlanner
+              key={trip._id}
+              trip={trip}
+              isAdmin={isAdmin}
+              onPlanSaved={(aiItinerary) =>
+                setTrip((current) => ({ ...current, aiItinerary }))
+              }
+            />
+          ) : (
+            <LockedPanel
+              title="Itinerary unlocks after acceptance"
+              description="Once the trip admin approves your request, you can view the full shared day-by-day plan."
+            />
+          ))}
+
+        {activeTab === "chat" && (
+          <TripChat tripId={id} canChat={canChat} />
+        )}
+
+        {activeTab === "expenses" &&
+          (hasTripMemberAccess ? (
+            <ExpenseDashboard
+              tripId={id}
+              initialMembers={trip.currentMembers}
+            />
+          ) : (
+            <LockedPanel
+              title="Expenses unlock after acceptance"
+              description="Join the crew to log expenses, scan receipts, and see who owes whom."
+            />
+          ))}
+
+        {activeTab === "people" && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-2xl font-medium text-ink">
+                  Pending requests
+                </h2>
+                {isAdmin && requests.length > 0 && (
+                  <span className="money rounded-full bg-ochre-soft px-2.5 py-0.5 text-xs font-semibold text-ochre">
+                    {requests.length} pending
+                  </span>
+                )}
+              </div>
+
+              {!isAdmin ? (
+                <p className="mt-3 text-sm text-muted">
+                  Only the trip admin can review pending join requests.
+                </p>
+              ) : status.requestsError ? (
+                <p className="mt-3 text-sm font-medium text-terracotta">
+                  {status.requestsError}
+                </p>
+              ) : requests.length ? (
+                <div className="mt-5 space-y-4">
+                  {requests.map((request) => (
+                    <div
+                      key={request._id}
+                      className="rounded-xl border border-line bg-paper p-4"
+                    >
+                      <ProfileSummary person={request.userId} />
+                      <div className="mt-4 flex gap-2">
+                        <button
+                          type="button"
+                          disabled={Boolean(status.action)}
+                          onClick={() =>
+                            runAction(
+                              () => api.acceptRequest(id, request._id),
+                              "Request accepted.",
+                              "accept"
+                            )
+                          }
+                          className="h-9 rounded-[10px] bg-sage px-4 text-xs font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-60"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(status.action)}
+                          onClick={() =>
+                            runAction(
+                              () => api.rejectRequest(id, request._id),
+                              "Request declined.",
+                              "reject"
+                            )
+                          }
+                          className="h-9 rounded-[10px] border border-line-strong bg-surface px-4 text-xs font-semibold text-ink-secondary transition hover:bg-surface-hover disabled:opacity-60"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-muted">
+                  No pending requests right now.
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+              <h2 className="font-display text-2xl font-medium text-ink">
+                Crew members
+              </h2>
+              {!hasTripMemberAccess ? (
+                <p className="mt-3 text-sm text-muted">
+                  Member profiles unlock once the admin accepts your join request.
+                </p>
+              ) : trip.currentMembers?.length ? (
+                <div className="mt-5 space-y-4">
+                  {trip.currentMembers.map((member) => (
+                    <div
+                      key={member._id}
+                      className="rounded-xl border border-line bg-paper p-4"
+                    >
+                      <ProfileSummary person={member} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-muted">No members yet.</p>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

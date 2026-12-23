@@ -1,79 +1,63 @@
-import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { formatINR } from "../../utils/format";
 
-const moneyFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 2,
-});
-
-function BalanceTile({ icon: Icon, label, value, tone }) {
-  const styles = {
-    owe: "border-rose-100 bg-rose-50 text-rose-700",
-    owed: "border-emerald-100 bg-emerald-50 text-emerald-700",
-  };
-
-  return (
-    <div className={`rounded-2xl border p-4 ${styles[tone]}`}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-black">{label}</p>
-        <Icon size={18} />
-      </div>
-      <p className="mt-3 text-2xl font-black tracking-tight">
-        {moneyFormatter.format(value)}
-      </p>
-    </div>
-  );
-}
-
-function BalanceHero({ owe, owed }) {
+function BalanceHero({ owe = 0, owed = 0 }) {
   const netBalance = owed - owe;
+  const isSettled = netBalance === 0;
+  const isPositive = netBalance > 0;
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-sm">
-            <Wallet size={22} />
-          </div>
-          <div>
-            <h2 className="text-2xl font-black text-slate-950">Your Balance</h2>
-            <p className="mt-1 text-sm font-semibold text-slate-500">
-              Trip expense summary
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600">
-          Net:{" "}
-          <span
-            className={
-              netBalance === 0
-                ? "text-slate-700"
-                : netBalance > 0
-                  ? "text-emerald-700"
-                  : "text-rose-700"
-            }
-          >
-            {netBalance === 0
-              ? "All settled up"
-              : `${moneyFormatter.format(Math.abs(netBalance))}${netBalance > 0 ? " to receive" : " to pay"}`}
-          </span>
-        </div>
+    <div className="grid grid-cols-1 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div className="p-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+          Net position
+        </p>
+        <p
+          className={`money mt-2 font-display text-3xl font-medium tracking-[-0.02em] ${
+            isSettled
+              ? "text-ink"
+              : isPositive
+                ? "text-sage"
+                : "text-terracotta"
+          }`}
+        >
+          {isSettled
+            ? formatINR(0, { decimals: 2 })
+            : `${isPositive ? "+" : "−"}${formatINR(Math.abs(netBalance), { decimals: 2 })}`}
+        </p>
+        <p className="mt-1 text-xs font-medium text-muted">
+          {isSettled
+            ? "All settled up"
+            : isPositive
+              ? "Owed to you overall"
+              : "You owe overall"}
+        </p>
       </div>
 
-      <div className="grid gap-3 border-t border-slate-100 bg-slate-50/70 p-5 sm:grid-cols-2 sm:p-6">
-        <BalanceTile
-          icon={ArrowUpRight}
-          label="You Owe"
-          value={owe}
-          tone="owe"
-        />
-        <BalanceTile
-          icon={ArrowDownLeft}
-          label="You Are Owed"
-          value={owed}
-          tone="owed"
-        />
+      <div className="p-5">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+            You are owed
+          </p>
+          <ArrowDownLeft size={16} className="text-sage" />
+        </div>
+        <p className="money mt-2 font-display text-2xl font-medium text-sage">
+          {formatINR(owed, { decimals: 2 })}
+        </p>
+        <p className="mt-1 text-xs text-muted">Incoming from group</p>
+      </div>
+
+      <div className="p-5">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+            You owe
+          </p>
+          <ArrowUpRight size={16} className="text-terracotta" />
+        </div>
+        <p className="money mt-2 font-display text-2xl font-medium text-terracotta">
+          {formatINR(owe, { decimals: 2 })}
+        </p>
+        <p className="mt-1 text-xs text-muted">Outgoing to group</p>
       </div>
     </div>
   );

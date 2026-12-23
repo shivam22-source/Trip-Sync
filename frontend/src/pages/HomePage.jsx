@@ -1,233 +1,224 @@
-import {
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  Compass,
-  IndianRupee,
-  MessageCircle,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Clock, Compass, IndianRupee, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import manaliTripImage from "../assets/manali-trip.jpg";
+import ScrollIntro from "../components/ScrollIntro";
+import Reveal from "../components/Reveal";
 import { getToken } from "../services/api";
 
 const steps = [
-  ["Build your travel profile", "Add your budget, habits, food, timing, and group style."],
-  ["Find a matching trip", "Search by vibe, destination, budget, and comfort rules."],
-  ["Request to join", "The trip admin reviews your profile before accepting."],
-  ["Plan together", "Accepted members unlock the group chat and trip coordination."],
+  ["01", "Build your profile", "Add your budget, pace, food, and group habits once."],
+  ["02", "Find a matching trip", "Filter open crews by destination, vibe, budget, and rules."],
+  ["03", "Request to join", "The trip admin reviews compatibility before accepting."],
+  ["04", "Travel in sync", "Unlock group chat, private DMs, itinerary, and ₹ ledger."],
 ];
 
 const signals = [
-  [IndianRupee, "Money fit", "Budget range and expense expectations are clear early."],
-  [Clock, "Timing fit", "Morning style, sleep schedule, and travel pace reduce friction."],
-  [Users, "Group fit", "Social energy, food choices, activities, and boundaries help admins decide."],
+  [IndianRupee, "Money fit", "Daily budget range and shared expense splits stay transparent."],
+  [Clock, "Timing fit", "Sleep schedule, morning style, and pace prevent group friction."],
+  [Users, "Group fit", "Social energy, habits, and boundaries help hosts pick the right crew."],
 ];
 
 function HomePage() {
   const isLoggedIn = Boolean(getToken());
   const primaryLink = isLoggedIn ? "/trips" : "/login";
 
+  function handleSkipIntro() {
+    document.getElementById("home-overview")?.scrollIntoView({ behavior: "smooth" });
+  }
+
   return (
-    <main className="bg-slate-50">
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_0.92fr] lg:px-8 lg:py-16">
-          <div className="flex flex-col justify-center">
-            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-black text-teal-800">
-              <ShieldCheck size={16} />
-              Safer group travel starts before the trip
+    <main className="bg-paper">
+      {/* Scroll-Driven Visual Intro */}
+      <ScrollIntro onSkip={handleSkipIntro} />
+
+      {/* Editorial Hero & Postcard */}
+      <section id="home-overview" className="scroll-mt-16 border-b border-line bg-surface">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-8 lg:py-16">
+          <Reveal className="lg:col-span-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-sage">
+              Group trips made easy
             </p>
 
-            <h1 className="mt-5 max-w-3xl text-4xl font-black leading-tight text-slate-950 sm:text-6xl">
-              Find travel buddies who match the way you actually travel.
-            </h1>
+            <h2 className="mt-4 max-w-[18ch] font-display text-4xl font-medium leading-[1.08] tracking-[-0.025em] text-ink text-balance lg:text-[3.25rem]">
+              Find people who travel at your <em className="italic">pace</em>.
+            </h2>
 
-            <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg">
-              Create open trips, review join requests, and choose people based
-              on real travel compatibility: budget, timing, food, pace,
-              cleanliness, social energy, and comfort notes.
+            <p className="mt-5 max-w-[54ch] text-base leading-[1.6] text-muted text-pretty">
+              Start an open trip or join one, chat with your travel partners,
+              keep one shared plan, and split every bill without the awkward
+              math at the end.
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 to={primaryLink}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-slate-950 px-7 py-3 text-sm font-black text-white shadow-lg shadow-slate-950/10 transition hover:-translate-y-0.5 hover:bg-slate-800"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-alpine px-6 text-sm font-semibold text-white transition hover:bg-alpine-hover"
               >
                 {isLoggedIn ? "Explore trips" : "Start your profile"}
-                <ArrowRight size={17} />
+                <ArrowRight size={16} />
               </Link>
               <a
                 href="#how-it-works"
-                className="inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-black text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-950"
+                className="inline-flex h-12 items-center justify-center rounded-[10px] border border-line-strong bg-surface px-6 text-sm font-semibold text-ink transition hover:bg-surface-hover"
               >
-                See how it works
+                How it works
               </a>
             </div>
 
-            <div className="mt-8 grid gap-3 sm:grid-cols-3">
-              {["No payment flow", "Admin permission", "Chat after acceptance"].map(
-                (item) => (
-                  <div
-                    key={item}
-                    className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700"
-                  >
-                    <CheckCircle2 size={17} className="text-emerald-600" />
-                    {item}
-                  </div>
-                )
-              )}
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line-subtle pt-6 text-xs font-semibold text-muted">
+              <span>Host-approved groups</span>
+              <span className="text-line-strong">•</span>
+              <span>Shared trip plan</span>
+              <span className="text-line-strong">•</span>
+              <span>Easy ₹ bill splitting</span>
             </div>
-          </div>
+          </Reveal>
 
-          <div className="rounded-[2rem] border border-slate-200 bg-slate-50 p-3 shadow-2xl shadow-slate-950/10">
-            <div className="overflow-hidden rounded-[1.5rem] bg-white">
-              <img
-                src={manaliTripImage}
-                alt="Travel buddies exploring mountains"
-                className="h-72 w-full object-cover sm:h-96"
-              />
-              <div className="p-5">
+          {/* Flat Editorial Postcard (no triple nesting, no blur) */}
+          <Reveal delay={0.1} className="lg:col-span-5">
+            <article className="overflow-hidden rounded-2xl border border-line bg-surface">
+              <div className="relative aspect-[4/3] w-full overflow-hidden lg:aspect-[5/4]">
+                <img
+                  src={manaliTripImage}
+                  alt="Manali winter trek mountains"
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute left-3 top-3 rounded-full border border-line bg-paper px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
+                  Trek
+                </span>
+              </div>
+              <div className="p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-sm font-bold text-slate-500">Open group</p>
-                    <h2 className="mt-1 text-2xl font-black text-slate-950">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+                      Open crew
+                    </p>
+                    <h3 className="mt-1 font-display text-2xl font-medium text-ink">
                       Manali winter trek
-                    </h2>
+                    </h3>
                   </div>
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">
-                    5 seats
+                  <span className="shrink-0 rounded-full bg-sage-soft px-3 py-1 text-xs font-semibold text-sage">
+                    5 seats left
                   </span>
                 </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-3">
-                  {[
-                    ["7", "Days"],
-                    ["Rs 800-3000", "Per day"],
-                    ["Balanced", "Pace"],
-                  ].map(([value, label]) => (
-                    <div key={label} className="rounded-2xl bg-slate-50 p-3">
-                      <p className="text-lg font-black text-slate-950">{value}</p>
-                      <p className="text-xs font-bold text-slate-500">{label}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-5 rounded-2xl border border-slate-200 p-4">
-                  <p className="text-sm font-black text-slate-950">
-                    Admin checks before accepting
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {["Budget flexible", "Early sleeper", "Vegetarian", "Direct communicator"].map(
-                      (item) => (
-                        <span
-                          key={item}
-                          className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600"
-                        >
-                          {item}
-                        </span>
-                      )
-                    )}
+                <div className="mt-5 grid grid-cols-3 divide-x divide-line border-y border-line py-3.5 text-center">
+                  <div>
+                    <p className="money text-sm font-semibold text-ink">7 days</p>
+                    <p className="mt-0.5 text-[11px] text-muted">Duration</p>
+                  </div>
+                  <div>
+                    <p className="money text-sm font-semibold text-ink">₹800–3,000</p>
+                    <p className="mt-0.5 text-[11px] text-muted">Per day</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-ink">Balanced</p>
+                    <p className="mt-0.5 text-[11px] text-muted">Pace</p>
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <section id="how-it-works" className="border-b border-slate-200 bg-slate-50">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-sm font-black uppercase tracking-[0.18em] text-teal-700">
-              Normal sequence
-            </p>
-            <h2 className="mt-2 text-3xl font-black text-slate-950">
-              A simple flow for people-first trips
-            </h2>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-4">
-            {steps.map(([title, copy], index) => (
-              <div
-                key={title}
-                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-slate-950 text-sm font-black text-white">
-                  {index + 1}
-                </span>
-                <h3 className="mt-5 text-lg font-black text-slate-950">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{copy}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
-          <div>
-            <p className="text-sm font-black uppercase tracking-[0.18em] text-teal-700">
-              Why it feels different
-            </p>
-            <h2 className="mt-2 text-3xl font-black text-slate-950">
-              The app focuses on compatibility, not booking.
-            </h2>
-            <p className="mt-4 text-base leading-8 text-slate-600">
-              Anyone can create a trip and anyone can request to join. The value
-              is in helping admins choose people who will travel well together.
-            </p>
-            <Link
-              to={primaryLink}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-slate-950 px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-slate-800"
-            >
-              {isLoggedIn ? "Go to trips" : "Create account"}
-              <ArrowRight size={17} />
-            </Link>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            {signals.map(([Icon, title, copy]) => (
-              <div
-                key={title}
-                className="rounded-3xl border border-slate-200 bg-slate-50 p-5"
-              >
-                <div className="grid h-11 w-11 place-items-center rounded-2xl bg-white text-slate-800 shadow-sm">
-                  <Icon size={21} />
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {["Budget flexible", "Early riser", "Vegetarian", "Small group"].map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-paper-sunk px-3 py-1 text-xs font-medium text-ink-secondary"
+                    >
+                      {tag}
+                    </span>
+                  ))}
                 </div>
-                <h3 className="mt-5 text-lg font-black text-slate-950">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{copy}</p>
               </div>
+            </article>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* How It Works — Clean Numbered Rail */}
+      <section id="how-it-works" className="scroll-mt-16 border-b border-line bg-paper">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <Reveal className="max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-sage">
+              How it works
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-medium tracking-[-0.02em] text-ink sm:text-4xl">
+              Four simple steps from idea to departure.
+            </h2>
+          </Reveal>
+
+          <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map(([num, title, copy], idx) => (
+              <Reveal key={num} delay={idx * 0.07} className="border-t border-line-strong pt-5">
+                <p className="money font-display text-2xl font-medium text-faint">
+                  {num}
+                </p>
+                <h3 className="mt-4 text-base font-semibold text-ink">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{copy}</p>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="border-t border-slate-200 bg-slate-950">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 text-white sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      {/* Compatibility Pillars */}
+      <section className="border-b border-line bg-surface">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
+          <Reveal className="lg:col-span-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-sage">
+              Why TripSync feels calmer
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-medium tracking-[-0.02em] text-ink sm:text-4xl">
+              Built for people who travel well together.
+            </h2>
+            <p className="mt-4 max-w-[46ch] text-sm leading-6 text-muted sm:text-base">
+              Anyone can publish a trip or request a seat. Admins see real
+              compatibility signals before saying yes.
+            </p>
+          </Reveal>
+
+          <div className="divide-y divide-line border-y border-line lg:col-span-7">
+            {signals.map(([Icon, title, copy], idx) => (
+              <Reveal key={title} delay={idx * 0.08} className="flex gap-4 py-5">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-alpine-soft text-alpine">
+                  <Icon size={18} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <h3 className="text-base font-semibold text-ink">{title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-muted">{copy}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Soft Alpine Closing Band (replaces harsh black bar) */}
+      <section className="bg-paper-sunk">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="flex items-start gap-3">
-            <Compass className="mt-1 text-teal-300" size={22} />
+            <Compass className="mt-1 shrink-0 text-alpine" size={22} strokeWidth={1.8} />
             <div>
-              <h2 className="text-xl font-black">Ready to find your group?</h2>
-              <p className="mt-1 text-sm font-semibold text-slate-300">
-                Complete your profile once, then use it for every trip request.
+              <h2 className="font-display text-2xl font-medium text-ink sm:text-3xl">
+                Ready for your next trip?
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Set up your travel profile once and reuse it for every trip.
               </p>
             </div>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
               to="/trips"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-black text-slate-950 transition hover:-translate-y-0.5"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-alpine px-6 text-sm font-semibold text-white transition hover:bg-alpine-hover"
             >
               Browse trips
-              <MessageCircle size={17} />
+              <ArrowRight size={16} />
             </Link>
             {!isLoggedIn && (
               <Link
                 to="/login"
-                className="inline-flex items-center justify-center rounded-full border border-white/20 px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-white/10"
+                className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-surface px-6 text-sm font-semibold text-ink transition hover:bg-surface-hover"
               >
-                Login or register
+                Sign in
               </Link>
             )}
           </div>

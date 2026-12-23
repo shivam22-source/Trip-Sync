@@ -1,6 +1,30 @@
 import { useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import manaliTripImage from "../assets/manali-trip.jpg";
 import { API_ORIGIN, api, setSession } from "../services/api";
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M21.35 12.23c0-.72-.06-1.41-.18-2.08H12v3.94h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.69 2.91-4.19 2.91-7.24Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 21.75c2.63 0 4.84-.87 6.45-2.36l-3.14-2.44c-.87.58-1.99.93-3.31.93-2.55 0-4.71-1.72-5.48-4.04H3.28v2.52A9.75 9.75 0 0 0 12 21.75Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M6.52 13.84a5.86 5.86 0 0 1 0-3.68V7.64H3.28a9.75 9.75 0 0 0 0 8.72l3.24-2.52Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 6.12c1.43 0 2.71.49 3.72 1.46l2.79-2.79C16.83 3.22 14.63 2.25 12 2.25a9.75 9.75 0 0 0-8.72 5.39l3.24 2.52C7.29 7.84 9.45 6.12 12 6.12Z"
+      />
+    </svg>
+  );
+}
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -10,12 +34,9 @@ function LoginPage() {
     searchParams.get("error") === "google-auth-failed"
       ? "Google sign-in failed. Please try again."
       : "";
+
   const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-  });
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [status, setStatus] = useState({
     loading: false,
     error: initialError,
@@ -23,10 +44,7 @@ function LoginPage() {
   });
 
   function updateField(event) {
-    setForm((current) => ({
-      ...current,
-      [event.target.name]: event.target.value,
-    }));
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
   async function handleSubmit(event) {
@@ -34,31 +52,22 @@ function LoginPage() {
     setStatus({ loading: true, error: "", success: "" });
 
     try {
-      let payload = {
-        email: form.email,
-        password: form.password,
-      };
-
-      if (mode === "register") {
-        payload = form;
-      }
-
-      let data;
-
-      if (mode === "register") {
-        data = await api.register(payload);
-      } else {
-        data = await api.login(payload);
-      }
+      const payload =
+        mode === "register"
+          ? form
+          : { email: form.email, password: form.password };
+      const data =
+        mode === "register"
+          ? await api.register(payload)
+          : await api.login(payload);
 
       setSession({ token: data.token, user: data.user });
 
       if (mode === "register") {
-        // New users need profile data before matching and AI scoring work well.
         setStatus({
           loading: false,
           error: "",
-          success: "Account created. Complete your profile to get better trip matches.",
+          success: "Account created. Complete your travel profile for better trip matches.",
         });
         return;
       }
@@ -70,37 +79,31 @@ function LoginPage() {
     }
   }
 
-  function getModeButtonClass(item) {
-    let className =
-      "rounded-full px-4 py-2 text-sm font-black capitalize transition";
-
-    if (mode === item) {
-      className += " bg-slate-950 text-white shadow-sm";
-    } else {
-      className += " text-slate-500";
-    }
-
-    return className;
-  }
-
   function handleGoogleClick() {
     window.location.href = `${API_ORIGIN}/api/auth/google`;
   }
 
+  const inputClass =
+    "mt-1.5 h-12 w-full rounded-[10px] border border-line bg-paper px-4 text-base font-medium text-ink outline-none transition placeholder:text-faint focus:border-alpine focus:bg-surface sm:text-sm";
+
   return (
-    <main className="mx-auto grid min-h-[calc(100vh-96px)] max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:px-8">
+    <main className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
       {status.success && (
-        // Small onboarding prompt after signup. Login users skip this.
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/30 px-4">
-          <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
-            <p className="text-lg font-black text-slate-950">Account created</p>
-            <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-              Complete your profile to get better trip matches.
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#16241E]/45 px-4">
+          <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-[var(--shadow-sheet)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.09em] text-sage">
+              Welcome aboard
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-medium text-ink">
+              Account created
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Complete your travel profile to get stronger crew matches.
             </p>
             <button
               type="button"
               onClick={() => navigate("/profile")}
-              className="mt-5 w-full rounded-2xl bg-slate-950 px-5 py-3 font-black text-white transition hover:bg-slate-800"
+              className="mt-5 h-11 w-full rounded-[10px] bg-alpine text-sm font-semibold text-white transition hover:bg-alpine-hover"
             >
               Go to profile
             </button>
@@ -108,22 +111,44 @@ function LoginPage() {
         </div>
       )}
 
-      <section className="hidden lg:block">
-        <p className="text-sm font-black uppercase tracking-[0.2em] text-teal-700">
-          Safe trip access
-        </p>
-        <h1 className="mt-4 text-5xl font-black leading-tight text-slate-950">
-          Sign in and start planning with your travel group.
-        </h1>
-        <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
-          Keep your trips, join requests, group chats, and expenses connected in
-          one private space. Only accepted members can access the trip details.
-        </p>
+      {/* Left Editorial Photo Panel */}
+      <section className="relative hidden overflow-hidden rounded-2xl border border-line lg:col-span-6 lg:block">
+        <div className="relative aspect-[4/5] w-full max-h-[620px]">
+          <img
+            src={manaliTripImage}
+            alt="Travelers exploring mountain roads"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-[#16241E]/40" />
+          <div className="absolute inset-x-0 bottom-0 p-8 text-white">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-alpine-soft">
+              TripSync
+            </p>
+            <h1 className="mt-2 font-display text-4xl font-medium leading-[1.1] tracking-[-0.02em]">
+              Travel with people who match your <em className="italic">rhythm</em>.
+            </h1>
+            <p className="mt-3 max-w-[38ch] text-sm leading-6 text-white/85">
+              One calm home for trip discovery, shared itineraries, private &
+              group chat, and clear ₹ expense splits.
+            </p>
+          </div>
+        </div>
       </section>
 
-      <section className="mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-950/5 sm:p-8">
-        <div className="grid grid-cols-2 rounded-full bg-slate-100 p-1">
-          {["login", "register"].map((item) => (
+      {/* Right Flat Auth Card */}
+      <section className="mx-auto w-full max-w-md rounded-2xl border border-line bg-surface p-6 sm:p-8 lg:col-span-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.09em] text-sage">
+          {mode === "login" ? "Welcome back" : "Get started"}
+        </p>
+        <h2 className="mt-1.5 font-display text-3xl font-medium text-ink">
+          {mode === "login" ? "Sign in to TripSync" : "Create your account"}
+        </h2>
+
+        <div className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-paper-sunk p-1">
+          {[
+            ["login", "Sign in"],
+            ["register", "Create account"],
+          ].map(([item, label]) => (
             <button
               key={item}
               type="button"
@@ -131,9 +156,13 @@ function LoginPage() {
                 setMode(item);
                 setStatus({ loading: false, error: "", success: "" });
               }}
-              className={getModeButtonClass(item)}
+              className={`h-9 rounded-lg text-sm font-semibold transition ${
+                mode === item
+                  ? "bg-surface text-ink border border-line"
+                  : "text-muted hover:text-ink"
+              }`}
             >
-              {item}
+              {label}
             </button>
           ))}
         </div>
@@ -141,52 +170,52 @@ function LoginPage() {
         <button
           type="button"
           onClick={handleGoogleClick}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 font-black text-slate-800 transition hover:bg-slate-50"
+          className="mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-surface-hover"
         >
-          <span className="grid h-6 w-6 place-items-center rounded-full border border-slate-200 text-sm font-black text-blue-600">
-            G
-          </span>
+          <GoogleIcon />
           Continue with Google
         </button>
 
-        <div className="mt-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-xs font-black uppercase tracking-wide text-slate-400">
-            or
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-line" />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-faint">
+            or with email
           </span>
-          <div className="h-px flex-1 bg-slate-200" />
+          <div className="h-px flex-1 bg-line" />
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
             <label className="block">
-              <span className="text-sm font-bold text-slate-700">Name</span>
+              <span className="text-xs font-semibold text-ink-secondary">Name</span>
               <input
                 name="name"
                 value={form.name}
                 onChange={updateField}
                 required
-                className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-semibold outline-none transition focus:border-slate-950 focus:bg-white"
+                minLength={2}
+                maxLength={60}
+                className={inputClass}
                 placeholder="Shivam Kumar"
               />
             </label>
           )}
 
           <label className="block">
-            <span className="text-sm font-bold text-slate-700">Email</span>
+            <span className="text-xs font-semibold text-ink-secondary">Email</span>
             <input
               name="email"
               type="email"
               value={form.email}
               onChange={updateField}
               required
-              className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-semibold outline-none transition focus:border-slate-950 focus:bg-white"
+              className={inputClass}
               placeholder="you@example.com"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-bold text-slate-700">Password</span>
+            <span className="text-xs font-semibold text-ink-secondary">Password</span>
             <input
               name="password"
               type="password"
@@ -194,24 +223,27 @@ function LoginPage() {
               onChange={updateField}
               required
               minLength={6}
-              className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-semibold outline-none transition focus:border-slate-950 focus:bg-white"
+              maxLength={72}
+              className={inputClass}
               placeholder="Minimum 6 characters"
             />
           </label>
 
           {status.error && (
-            <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
+            <p className="rounded-xl border border-terracotta-line bg-terracotta-soft px-3.5 py-2.5 text-sm font-medium text-terracotta">
               {status.error}
             </p>
           )}
 
           <button
             disabled={status.loading}
-            className="w-full rounded-2xl bg-slate-950 px-5 py-3 font-black text-white transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 h-12 w-full rounded-[10px] bg-alpine px-5 text-sm font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-60"
           >
-            {status.loading && "Please wait..."}
-            {!status.loading && mode === "register" && "Create account"}
-            {!status.loading && mode === "login" && "Login"}
+            {status.loading
+              ? "Please wait..."
+              : mode === "register"
+                ? "Create account"
+                : "Sign in"}
           </button>
         </form>
       </section>

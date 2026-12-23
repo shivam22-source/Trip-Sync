@@ -1,16 +1,13 @@
-import { Sparkles } from "lucide-react";
+import { Sparkles, Utensils } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api } from "../services/api";
+import { formatINR } from "../utils/format";
 
 function getTripDays(startDate, endDate) {
-  if (!startDate || !endDate) {
-    return 3;
-  }
-
+  if (!startDate || !endDate) return 3;
   const start = new Date(startDate);
   const end = new Date(endDate);
   const diff = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-
   if (!Number.isFinite(diff) || diff <= 0) return 3;
   return Math.min(14, Math.max(1, diff));
 }
@@ -27,10 +24,7 @@ function TripAiPlanner({ trip, isAdmin, onPlanSaved }) {
   );
   const [style, setStyle] = useState(trip?.category || "peaceful");
   const [plan, setPlan] = useState(trip?.aiItinerary?.plan || null);
-  const [status, setStatus] = useState({
-    loading: false,
-    error: "",
-  });
+  const [status, setStatus] = useState({ loading: false, error: "" });
 
   async function handleGeneratePlan() {
     setStatus({ loading: true, error: "" });
@@ -53,27 +47,28 @@ function TripAiPlanner({ trip, isAdmin, onPlanSaved }) {
   }
 
   return (
-    <section className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="flex flex-col gap-4 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <p className="text-xs font-black uppercase tracking-wide text-teal-700">
-            AI itinerary
+          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-sage">
+            Shared itinerary
           </p>
-          <h2 className="mt-1 text-2xl font-black text-slate-950">
-            Shared trip itinerary
+          <h2 className="mt-1 font-display text-2xl font-medium text-ink">
+            {plan?.tripName || `${trip.destination} travel plan`}
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            The trip admin can generate or update this plan. Accepted members
-            can view the same saved itinerary.
+          <p className="money mt-1.5 text-xs font-medium text-muted">
+            {days} days · Est. {plan?.estimatedBudget || formatINR(getTripBudget(trip, days))}
+            {plan?.bestTimeToVisit ? ` · Best time: ${plan.bestTimeToVisit}` : ""}
           </p>
         </div>
 
         {isAdmin && (
-          <div className="flex flex-col gap-3 sm:w-72">
+          <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={style}
               onChange={(event) => setStyle(event.target.value)}
-              className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold capitalize outline-none focus:border-slate-950"
+              aria-label="Itinerary style"
+              className="h-10 rounded-[10px] border border-line bg-paper px-3 text-sm font-medium capitalize text-ink outline-none focus:border-alpine"
             >
               <option value="peaceful">Peaceful</option>
               <option value="adventure">Adventure</option>
@@ -87,13 +82,13 @@ function TripAiPlanner({ trip, isAdmin, onPlanSaved }) {
               type="button"
               onClick={handleGeneratePlan}
               disabled={status.loading}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 disabled:opacity-60"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-alpine px-4 text-sm font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-60"
             >
-              <Sparkles size={18} />
+              <Sparkles size={15} />
               {status.loading
-                ? "Generating..."
+                ? "Generating…"
                 : plan
-                  ? "Regenerate plan"
+                  ? "Regenerate"
                   : "Generate plan"}
             </button>
           </div>
@@ -101,51 +96,62 @@ function TripAiPlanner({ trip, isAdmin, onPlanSaved }) {
       </div>
 
       {status.error && (
-        <p className="mx-5 mt-5 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700 sm:mx-6">
+        <p className="mx-5 mt-5 rounded-xl border border-terracotta-line bg-terracotta-soft px-3.5 py-2.5 text-sm font-medium text-terracotta sm:mx-6">
           {status.error}
         </p>
       )}
 
       {plan ? (
         <div className="p-5 sm:p-6">
-          <div className="rounded-2xl bg-slate-50 p-4">
-            <h3 className="text-xl font-black text-slate-950">
-              {plan.tripName || `${trip.destination} itinerary`}
-            </h3>
-            <div className="mt-3 grid gap-3 text-sm font-semibold text-slate-600 sm:grid-cols-2">
-              <p>Budget: {plan.estimatedBudget || "Not estimated"}</p>
-              <p>Best time: {plan.bestTimeToVisit || "Flexible"}</p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-4">
+          {/* Vertical Day-by-Day Timeline */}
+          <div className="relative space-y-6 before:absolute before:bottom-3 before:left-[18px] before:top-3 before:w-px before:bg-line">
             {(plan.days || []).map((day) => (
-              <div key={day.day} className="rounded-2xl border border-slate-200 p-4">
-                <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-                  Day {day.day}
-                </p>
-                <h4 className="mt-1 text-lg font-black text-slate-950">
-                  {day.title}
-                </h4>
-                <div className="mt-3 grid gap-3 text-sm leading-6 text-slate-600 md:grid-cols-2">
-                  <div>
-                    <p className="font-black text-slate-800">Activities</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-5">
-                      {(day.activities || []).map((activity, idx) => (
-                        <li key={`${day.day}-act-${idx}`}>{activity}</li>
-                      ))}
-                    </ul>
+              <div key={day.day} className="relative flex gap-4 sm:gap-5">
+                <span className="money relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-alpine-line bg-alpine-soft text-xs font-semibold text-alpine">
+                  D{day.day}
+                </span>
+
+                <div className="min-w-0 flex-1 rounded-xl border border-line bg-paper p-4 sm:p-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-display text-xl font-medium text-ink">
+                      {day.title}
+                    </h3>
+                    {day.estimatedDailyBudget && (
+                      <span className="money rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-alpine border border-line">
+                        {day.estimatedDailyBudget}
+                      </span>
+                    )}
                   </div>
-                  <div>
-                    <p className="font-black text-slate-800">Food</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-5">
-                      {(day.foodSuggestions || []).map((food, idx) => (
-                        <li key={`${day.day}-food-${idx}`}>{food}</li>
-                      ))}
-                    </ul>
-                    <p className="mt-3 font-bold text-slate-700">
-                      {day.estimatedDailyBudget}
-                    </p>
+
+                  <div className="mt-4 grid gap-4 md:grid-cols-2">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+                        Activities
+                      </p>
+                      <ul className="mt-2 space-y-1.5 text-sm leading-6 text-ink-secondary">
+                        {(day.activities || []).map((activity, idx) => (
+                          <li key={`${day.day}-act-${idx}`} className="flex gap-2">
+                            <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-sage" />
+                            <span>{activity}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+                        <Utensils size={12} />
+                        Food suggestions
+                      </p>
+                      <ul className="mt-2 space-y-1.5 text-sm leading-6 text-ink-secondary">
+                        {(day.foodSuggestions || []).map((food, idx) => (
+                          <li key={`${day.day}-food-${idx}`} className="flex gap-2">
+                            <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-faint" />
+                            <span>{food}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -153,21 +159,23 @@ function TripAiPlanner({ trip, isAdmin, onPlanSaved }) {
           </div>
 
           {plan.tips?.length ? (
-            <div className="mt-5 rounded-2xl bg-teal-50 p-4">
-              <p className="font-black text-teal-900">Quick tips</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-semibold text-teal-800">
+            <div className="mt-6 rounded-r-xl border-l-2 border-alpine bg-paper-sunk px-5 py-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.09em] text-alpine">
+                Local tips
+              </p>
+              <ul className="mt-2 space-y-1.5 text-sm text-ink-secondary">
                 {plan.tips.map((tip, idx) => (
-                  <li key={`tip-${idx}`}>{tip}</li>
+                  <li key={`tip-${idx}`}>• {tip}</li>
                 ))}
               </ul>
             </div>
           ) : null}
         </div>
       ) : (
-        <div className="p-5 text-sm font-semibold text-slate-500 sm:p-6">
+        <div className="px-6 py-12 text-center text-sm text-muted">
           {isAdmin
-            ? "No itinerary generated yet."
-            : "The trip admin has not generated an itinerary yet."}
+            ? "Pick a travel style and click Generate plan to create a day-by-day itinerary."
+            : "The trip admin hasn’t generated an itinerary yet."}
         </div>
       )}
     </section>

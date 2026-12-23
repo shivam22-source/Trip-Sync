@@ -6,18 +6,11 @@ function getRelativeTime(date) {
   const diffMs = Date.now() - new Date(date).getTime();
   const diffMinutes = Math.max(Math.floor(diffMs / 60000), 0);
 
-  if (diffMinutes < 1) {
-    return "Just now";
-  }
-
-  if (diffMinutes < 60) {
-    return `${diffMinutes}m ago`;
-  }
+  if (diffMinutes < 1) return "Just now";
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
 
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) {
-    return `${diffHours}h ago`;
-  }
+  if (diffHours < 24) return `${diffHours}h ago`;
 
   return `${Math.floor(diffHours / 24)}d ago`;
 }
@@ -28,16 +21,21 @@ function NotificationItem({ notification, actionId, onRespond }) {
   const isJoinRequest = notification.type === "join-request";
   const canRespond = isJoinRequest && notification.requestStatus === "pending";
   const isWorking = actionId === notification._id;
+  const isUnread = !notification.isRead;
 
   return (
-    <article className="group border-b border-slate-100 p-4 transition hover:bg-slate-50 last:border-b-0">
+    <article
+      className={`p-4 transition hover:bg-surface-hover ${
+        isUnread ? "bg-alpine-soft/35" : "bg-surface"
+      }`}
+    >
       <div className="flex gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-slate-950 text-sm font-black text-white shadow-sm">
+        <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-alpine-soft text-sm font-semibold text-alpine">
           {notification.sender?.profilePhoto ? (
             <img
               src={notification.sender.profilePhoto}
               alt={senderName}
-              className="h-full w-full rounded-2xl object-cover"
+              className="h-full w-full object-cover"
             />
           ) : (
             getInitial(senderName)
@@ -45,21 +43,25 @@ function NotificationItem({ notification, actionId, onRespond }) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-sm font-black text-slate-950">
-                {senderName}
+              <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-ink">
+                {isUnread && (
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-terracotta"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="truncate">{senderName}</span>
               </p>
-              <p className="truncate text-xs font-bold text-slate-500">
-                {tripTitle}
-              </p>
+              <p className="truncate text-xs text-muted">{tripTitle}</p>
             </div>
-            <span className="shrink-0 text-xs font-bold text-slate-400">
+            <span className="shrink-0 text-[11px] font-medium text-faint">
               {getRelativeTime(notification.createdAt)}
             </span>
           </div>
 
-          <p className="mt-2 text-sm font-semibold leading-5 text-slate-600">
+          <p className="mt-1.5 text-sm leading-5 text-ink-secondary">
             {notification.message}
           </p>
 
@@ -69,7 +71,7 @@ function NotificationItem({ notification, actionId, onRespond }) {
                 type="button"
                 onClick={() => onRespond(notification, "accept")}
                 disabled={isWorking}
-                className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-black text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                className="rounded-lg bg-sage px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-60"
               >
                 Accept
               </button>
@@ -77,13 +79,13 @@ function NotificationItem({ notification, actionId, onRespond }) {
                 type="button"
                 onClick={() => onRespond(notification, "reject")}
                 disabled={isWorking}
-                className="rounded-full bg-slate-200 px-3 py-1.5 text-xs font-black text-slate-700 transition hover:bg-slate-300 disabled:opacity-60"
+                className="rounded-lg border border-line-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-secondary transition hover:bg-surface-hover disabled:opacity-60"
               >
-                Reject
+                Decline
               </button>
             </div>
-          ) : isJoinRequest ? (
-            <span className="mt-3 inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-black capitalize text-slate-500">
+          ) : isJoinRequest && notification.requestStatus ? (
+            <span className="mt-2.5 inline-flex rounded-full bg-paper-sunk px-2.5 py-1 text-[11px] font-semibold capitalize text-muted">
               {notification.requestStatus === "missing"
                 ? "Request handled"
                 : notification.requestStatus}

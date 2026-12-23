@@ -203,26 +203,25 @@ function ProfilePage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      <section className="mb-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-sm font-black uppercase tracking-[0.18em] text-teal-700">
+      <section className="mb-6 rounded-2xl border border-line bg-surface p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-sage">
           Your travel identity
         </p>
-        <h1 className="mt-2 text-3xl font-black text-slate-950">
-          Help trip admins know who they are travelling with.
+        <h1 className="mt-1.5 font-display text-3xl font-medium text-ink">
+          Help hosts know who they’re travelling with.
         </h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-          A stronger profile makes it easier for admins to accept safe,
-          genuine, compatible people into a group trip. Add honest details about
-          your habits, comfort zone, and travel style.
+        <p className="mt-2 max-w-[65ch] text-sm leading-6 text-muted">
+          Honest details about your pace, budget, and comfort zone help admins
+          build a balanced crew.
         </p>
       </section>
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <section className="space-y-6">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-black text-slate-950">Basic details</h2>
-            <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center">
-              <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-3xl bg-slate-950 text-2xl font-black text-white">
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <h2 className="font-display text-2xl font-medium text-ink">Basic details</h2>
+            <div className="mt-5 flex flex-col gap-4 rounded-xl border border-line bg-paper p-4 sm:flex-row sm:items-center">
+              <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-alpine-soft font-display text-2xl font-medium text-alpine">
                 {form.profilePhoto ? (
                   <img
                     src={form.profilePhoto}
@@ -234,7 +233,7 @@ function ProfilePage() {
                 )}
               </div>
               <label className="block min-w-0 flex-1">
-                <span className="text-sm font-bold text-slate-700">
+                <span className="text-xs font-semibold text-ink-secondary">
                   Profile picture
                 </span>
                 <input
@@ -242,7 +241,7 @@ function ProfilePage() {
                   type="file"
                   accept="image/*"
                   onChange={updateField}
-                  className="mt-2 w-full text-sm font-semibold text-slate-600 file:mr-4 file:rounded-full file:border-0 file:bg-slate-950 file:px-4 file:py-2 file:text-sm file:font-black file:text-white"
+                  className="mt-2 w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-alpine file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white"
                 />
                 {form.profilePhotoFile && (
                   <p className="mt-2 truncate text-xs font-bold text-slate-500">

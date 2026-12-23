@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const User = require("../models/User");
+const { emailBloomFilter, isEmailBloomWarmed } = require("../utils/bloomFilter");
 
 function sanitizeUser(user) {
   const userObj = typeof user.toObject === "function" ? user.toObject() : { ...user };
@@ -29,12 +30,16 @@ const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    const existingUser = await User.findOne({ email });
+    // Bloom filter fast-path: false => definitely not registered (skips DB read!)
+    if (!isEmailBloomWarmed() || emailBloomFilter.mightContain(email)) {
+      const existingUser = await User.findOne({ email });
 
-    if (existingUser) {
-      return res.status(409).json({
-        message: "User already exists",
-      });
+      if (existingUser) {
+        emailBloomFilter.add(email);
+        return res.status(409).json({
+          message: "User already exists",
+        });
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -44,6 +49,8 @@ const registerUser = async (req, res) => {
       email,
       password: hashedPassword,
     });
+
+    emailBloomFilter.add(email);
 
     const token = createToken(user._id);
 

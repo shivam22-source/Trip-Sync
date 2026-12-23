@@ -1,45 +1,74 @@
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-
-const moneyFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 2,
-});
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { formatINR } from "../../utils/format";
 
 function SettlementSummary({ settlements = [], onSettle, settlingId, currentUserId }) {
   return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 p-5 sm:p-6">
-        <p className="text-xs font-black uppercase tracking-wide text-slate-400">Your payment plan</p>
-        <h2 className="mt-1 text-2xl font-black text-slate-950">Who needs to pay whom</h2>
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="border-b border-line px-5 py-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+          Payment plan
+        </p>
+        <h2 className="mt-0.5 font-display text-xl font-medium text-ink">
+          Who settles with whom
+        </h2>
       </div>
 
       {settlements.length ? (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-line-subtle">
           {settlements.map((settlement) => {
-            const isPayer = settlement.from.userId.toString() === currentUserId?.toString();
+            if (!settlement?.from?.userId || !settlement?.to?.userId) return null;
+            const isPayer =
+              settlement.from.userId.toString() === currentUserId?.toString();
 
             return (
-              <div key={settlement.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                key={settlement.id}
+                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-2xl bg-slate-100 text-slate-700">
-                    {isPayer ? <ArrowUpRight size={18} /> : <ArrowDownLeft size={18} />}
+                  <div
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
+                      isPayer
+                        ? "bg-terracotta-soft text-terracotta"
+                        : "bg-sage-soft text-sage"
+                    }`}
+                  >
+                    {isPayer ? (
+                      <ArrowUpRight size={16} />
+                    ) : (
+                      <ArrowDownLeft size={16} />
+                    )}
                   </div>
                   <div>
-                    <p className="text-sm font-black text-slate-950">
-                      {isPayer ? `Pay ${settlement.to.name}` : `${settlement.from.name} pays you`}
+                    <p className="text-sm font-semibold text-ink">
+                      {isPayer
+                        ? `Pay ${settlement.to.name}`
+                        : `${settlement.from.name} pays you`}
                     </p>
-                    <p className="text-xs font-semibold text-slate-500">
-                      {isPayer ? "You need to send this amount" : "You will receive this amount"}
+                    <p className="text-xs text-muted">
+                      {isPayer ? "You owe this transfer" : "Incoming transfer"}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <p className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-black text-emerald-700">{moneyFormatter.format(settlement.amount)}</p>
+                <div className="flex items-center gap-2.5">
+                  <p
+                    className={`money rounded-full px-3 py-1.5 text-sm font-semibold ${
+                      isPayer
+                        ? "bg-terracotta-soft text-terracotta"
+                        : "bg-sage-soft text-sage"
+                    }`}
+                  >
+                    {formatINR(settlement.amount, { decimals: 2 })}
+                  </p>
                   {isPayer && (
-                    <button type="button" onClick={() => onSettle(settlement)} disabled={settlingId === settlement.id} className="rounded-full bg-slate-950 px-4 py-2 text-xs font-black text-white transition hover:bg-slate-800 disabled:opacity-60">
-                      {settlingId === settlement.id ? "Saving..." : "Mark as paid"}
+                    <button
+                      type="button"
+                      onClick={() => onSettle(settlement)}
+                      disabled={settlingId === settlement.id}
+                      className="h-9 rounded-[10px] bg-alpine px-3.5 text-xs font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-60"
+                    >
+                      {settlingId === settlement.id ? "Saving…" : "Mark paid"}
                     </button>
                   )}
                 </div>
@@ -48,7 +77,10 @@ function SettlementSummary({ settlements = [], onSettle, settlingId, currentUser
           })}
         </div>
       ) : (
-        <div className="p-5 text-sm font-semibold text-slate-500 sm:p-6">Everything is balanced right now.</div>
+        <div className="flex items-center gap-2.5 px-5 py-5 text-sm text-muted">
+          <CheckCircle2 size={17} className="text-sage" />
+          Everything is balanced right now.
+        </div>
       )}
     </section>
   );
