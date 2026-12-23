@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { io } from "socket.io-client";
 import {
   fetchNotifications,
   markAllNotificationsRead,
   markNotificationRead,
   respondToJoinRequest,
 } from "../services/notification.service";
-import { getToken, SOCKET_URL } from "../services/api";
+import { getToken } from "../services/api";
+import { acquireSocket, releaseSocket } from "../services/socket";
 
 function useNotifications({ enabled = true } = {}) {
   const [notifications, setNotifications] = useState([]);
@@ -15,8 +15,6 @@ function useNotifications({ enabled = true } = {}) {
   const [actionId, setActionId] = useState("");
   const [error, setError] = useState("");
 
-  // Unread count is derived from the notification list, so badge state cannot
-  // drift away from the actual data shown in the dropdown.
   const unreadCount = useMemo(
     () => notifications.filter((notification) => !notification.isRead).length,
     [notifications]
@@ -24,16 +22,19 @@ function useNotifications({ enabled = true } = {}) {
 
   const refreshNotifications = useCallback(async () => {
     if (!enabled) {
-      return;
+      return [];
     }
 
     try {
       setLoading(true);
       setError("");
       const data = await fetchNotifications();
-      setNotifications(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setNotifications(list);
+      return list;
     } catch (requestError) {
       setError(requestError.message);
+      return [];
     } finally {
       setLoading(false);
     }
@@ -52,65 +53,76 @@ function useNotifications({ enabled = true } = {}) {
       return undefined;
     }
 
-    // Realtime notifications use Socket.io only as a refresh signal. MongoDB +
-    // REST remain the source of truth, so missed socket events do not corrupt UI.
-    const socket = io(SOCKET_URL, {
-      auth: {
-        token: getToken(),
-      },
-    });
+    const socket = acquireSocket();
+    if (!socket) {
+      return undefined;
+    }
 
-    socket.on("notification:new", () => {
+    const handleNewNotification = () => {
       refreshNotifications();
-    });
+    };
 
-    socket.on("connect_error", (socketError) => {
-      setError(socketError.message);
-    });
+    const handleConnect = () => {
+      setError("");
+    };
+
+    socket.on("notification:new", handleNewNotification);
+    socket.on("connect", handleConnect);
 
     return () => {
-      socket.disconnect();
+      socket.off("notification:new", handleNewNotification);
+      socket.off("connect", handleConnect);
+      releaseSocket();
     };
   }, [enabled, refreshNotifications]);
+
+  const closeDropdown = useCallback(() => {
+    setIsOpen(false);
+  }, []);
 
   async function toggleDropdown() {
     const nextOpen = !isOpen;
     setIsOpen(nextOpen);
 
-    // Dropdown rendering is controlled here. When opened, we refresh first so
-    // the user sees fresh data. Then unread notifications are marked as read.
     if (nextOpen) {
-      await refreshNotifications();
+      const freshList = await refreshNotifications();
+      const hasUnread = freshList.some((notification) => !notification.isRead);
 
-      if (unreadCount > 0) {
-        await markAllNotificationsRead();
-        setNotifications((current) =>
-          current.map((notification) => ({
-            ...notification,
-            isRead: true,
-          }))
-        );
+      if (hasUnread) {
+        try {
+          await markAllNotificationsRead();
+          setNotifications((current) =>
+            current.map((notification) => ({
+              ...notification,
+              isRead: true,
+            }))
+          );
+        } catch (markError) {
+          setError(markError.message);
+        }
       }
     }
   }
 
   async function markRead(notificationId) {
-    await markNotificationRead(notificationId);
-    setNotifications((current) =>
-      current.map((notification) =>
-        notification._id === notificationId
-          ? { ...notification, isRead: true }
-          : notification
-      )
-    );
+    try {
+      await markNotificationRead(notificationId);
+      setNotifications((current) =>
+        current.map((notification) =>
+          notification._id === notificationId
+            ? { ...notification, isRead: true }
+            : notification
+        )
+      );
+    } catch {
+      // Keep UI responsive; next refresh will reconcile.
+    }
   }
 
   async function handleJoinRequest(notification, action) {
     try {
       setActionId(notification._id);
       setError("");
-      // Accept/reject reuses the existing trip request APIs. After the action,
-      // we refetch notifications so stale pending buttons disappear.
       await respondToJoinRequest(notification, action);
       await markRead(notification._id);
       await refreshNotifications();
@@ -126,10 +138,9 @@ function useNotifications({ enabled = true } = {}) {
     }
   }
 
-  // Future realtime socket integration can call refreshNotifications() when a
-  // "notification:new" event arrives, without changing UI components.
   return {
     actionId,
+    closeDropdown,
     error,
     handleJoinRequest,
     isOpen,

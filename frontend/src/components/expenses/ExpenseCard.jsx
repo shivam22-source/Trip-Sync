@@ -41,11 +41,23 @@ function ExpenseCard({ expense }) {
               Your share: {moneyFormatter.format(expense.myShare)}
             </p>
           )}
-          {expense.receiptName && (
-            <p className="mt-1 flex items-center gap-1 text-xs font-bold text-slate-400">
-              <Image size={14} />
-              {expense.receiptName}
-            </p>
+          {(expense.receiptName || expense.receiptImage) && (
+            expense.receiptImage ? (
+              <a
+                href={expense.receiptImage}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline"
+              >
+                <Image size={14} />
+                {expense.receiptName || "View receipt"}
+              </a>
+            ) : (
+              <p className="mt-1 flex items-center gap-1 text-xs font-bold text-slate-400">
+                <Image size={14} />
+                {expense.receiptName}
+              </p>
+            )
           )}
         </div>
       </div>

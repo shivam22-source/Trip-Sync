@@ -56,7 +56,7 @@ function TripsPage() {
     success: "",
   });
 
-  const loadTrips = useCallback(async () => {
+  const loadTrips = useCallback(async (signal) => {
     setStatus((current) => ({ ...current, loading: true, error: "" }));
 
     try {
@@ -65,9 +65,11 @@ function TripsPage() {
         smokingAllowed: filters.smokingAllowed ? "true" : "",
         drinkingAllowed: filters.drinkingAllowed ? "true" : "",
       });
+      if (signal?.cancelled) return;
       setTrips(Array.isArray(data) ? data : []);
       setStatus((current) => ({ ...current, loading: false }));
     } catch (error) {
+      if (signal?.cancelled) return;
       setStatus((current) => ({
         ...current,
         loading: false,
@@ -77,8 +79,16 @@ function TripsPage() {
   }, [filters]);
 
   useEffect(() => {
-    loadTrips();
-  }, [loadTrips]);
+    const signal = { cancelled: false };
+    const timer = window.setTimeout(() => {
+      loadTrips(signal);
+    }, filters.q ? 300 : 0);
+
+    return () => {
+      signal.cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [loadTrips, filters.q]);
 
   function updateForm(event) {
     const { files, name, type, value } = event.target;
@@ -207,7 +217,7 @@ function TripsPage() {
         </div>
         <button
           onClick={() => document.getElementById("create-trip-form")?.scrollIntoView()}
-          className="w-fit rounded-full bg-slate-950 px-5 py-3 text-center text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-slate-800"
+          className="w-fit shrink-0 whitespace-nowrap rounded-full bg-slate-950 px-5 py-3 text-center text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-slate-800"
         >
           Create trip
         </button>

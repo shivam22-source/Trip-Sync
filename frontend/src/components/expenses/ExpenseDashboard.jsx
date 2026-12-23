@@ -18,11 +18,16 @@ const initialForm = {
 };
 
 function formatExpenseDate(date) {
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(date));
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(parsed);
 }
 
 function normalizeExpense(expense, userId) {
-  const ownSplit = (expense.splits || []).find((split) => split.userId?._id?.toString() === userId);
+  const ownSplit = (expense.splits || []).find((split) => {
+    const splitUserId = split.userId?._id?.toString() || split.userId?.toString();
+    return splitUserId === userId;
+  });
   return {
     id: expense._id,
     category: expense.category,
@@ -31,6 +36,7 @@ function normalizeExpense(expense, userId) {
     paidBy: expense.paidBy?.name || "Traveler",
     date: formatExpenseDate(expense.createdAt),
     receiptName: expense.receiptName,
+    receiptImage: expense.receiptImage,
     myShare: ownSplit ? ownSplit.amount : null,
   };
 }
@@ -41,6 +47,7 @@ function ExpenseDashboard({ tripId }) {
   const currentUser = getStoredUser();
   const currentUserId = currentUser?._id;
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalError, setModalError] = useState("");
   const [form, setForm] = useState(initialForm);
   const [members, setMembers] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -55,20 +62,31 @@ function ExpenseDashboard({ tripId }) {
   }, [currentUserId]);
 
   useEffect(() => {
+    let isActive = true;
+
     async function loadExpenses() {
       try {
         setStatus((current) => ({ ...current, loading: true, error: "" }));
         const [trip, data] = await Promise.all([api.getTrip(activeTripId), api.getExpenses(activeTripId)]);
+        if (!isActive) return;
         setMembers(trip.currentMembers || []);
         applyExpenseData(data);
         setStatus((current) => ({ ...current, loading: false }));
       } catch (error) {
+        if (!isActive) return;
         setStatus((current) => ({ ...current, loading: false, error: error.message }));
       }
     }
 
-    if (activeTripId && activeTripId !== "undefined") loadExpenses();
-    else setStatus((current) => ({ ...current, loading: false, error: "Trip id missing. Please refresh this trip page." }));
+    if (activeTripId && activeTripId !== "undefined") {
+      loadExpenses();
+    } else {
+      setStatus((current) => ({ ...current, loading: false, error: "Trip id missing. Please refresh this trip page." }));
+    }
+
+    return () => {
+      isActive = false;
+    };
   }, [activeTripId, applyExpenseData]);
 
   const memberOptions = members.map((member) => ({ id: member._id, name: member.name || "Traveler" }));
@@ -76,34 +94,48 @@ function ExpenseDashboard({ tripId }) {
   function openExpenseModal() {
     const defaultPayer = memberOptions.find((member) => member.id === currentUser?._id) || memberOptions[0];
     setForm({ ...initialForm, paidBy: defaultPayer?.id || "", splitWith: memberOptions.map((member) => member.id) });
+    setModalError("");
     setStatus((current) => ({ ...current, error: "", success: "" }));
     setIsModalOpen(true);
   }
 
+  function closeExpenseModal() {
+    setModalError("");
+    setIsModalOpen(false);
+  }
+
   function handleFormChange(field, value) {
+    setModalError("");
     setForm((current) => ({ ...current, [field]: value }));
   }
 
   async function handleAddExpense(event) {
     event.preventDefault();
+    const hasAmountInput = form.amount !== "" && form.amount !== null && form.amount !== undefined;
     const amount = Number(form.amount);
-    if ((!amount || amount <= 0 || !form.description.trim()) && !form.receipt) {
-      setStatus((current) => ({ ...current, error: "Add amount and description, or upload a receipt for AI extraction." }));
+
+    if (hasAmountInput && (!Number.isFinite(amount) || amount <= 0)) {
+      setModalError("Amount must be greater than zero.");
+      return;
+    }
+    if ((!hasAmountInput || !form.description.trim()) && !form.receipt) {
+      setModalError("Add amount and description, or upload a receipt for AI extraction.");
       return;
     }
     if (!form.paidBy || !form.splitWith.length) {
-      setStatus((current) => ({ ...current, error: "Choose who paid and at least one person to split with." }));
+      setModalError("Choose who paid and at least one person to split with.");
       return;
     }
     if (!activeTripId || activeTripId === "undefined") {
-      setStatus((current) => ({ ...current, error: "Trip id missing. Please refresh this trip page." }));
+      setModalError("Trip id missing. Please refresh this trip page.");
       return;
     }
 
     try {
+      setModalError("");
       setStatus((current) => ({ ...current, saving: true, error: "", success: "" }));
       const expensePayload = new FormData();
-      if (amount > 0) expensePayload.append("amount", amount);
+      if (hasAmountInput && amount > 0) expensePayload.append("amount", amount);
       expensePayload.append("description", form.description.trim());
       expensePayload.append("category", form.category);
       expensePayload.append("paidBy", form.paidBy);
@@ -115,10 +147,12 @@ function ExpenseDashboard({ tripId }) {
       const data = await api.getExpenses(activeTripId);
       applyExpenseData(data);
       setForm(initialForm);
+      setModalError("");
       setIsModalOpen(false);
-      setStatus((current) => ({ ...current, saving: false }));
+      setStatus((current) => ({ ...current, saving: false, success: "Expense added." }));
     } catch (error) {
-      setStatus((current) => ({ ...current, saving: false, error: error.message }));
+      setModalError(error.message);
+      setStatus((current) => ({ ...current, saving: false }));
     }
   }
 
@@ -170,7 +204,7 @@ function ExpenseDashboard({ tripId }) {
         )}
       </section>
 
-      <ExpenseModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} form={form} members={memberOptions} onFormChange={handleFormChange} onSubmit={handleAddExpense} isSaving={status.saving} />
+      <ExpenseModal isOpen={isModalOpen} onClose={closeExpenseModal} form={form} members={memberOptions} onFormChange={handleFormChange} onSubmit={handleAddExpense} isSaving={status.saving} error={modalError} />
     </div>
   );
 }

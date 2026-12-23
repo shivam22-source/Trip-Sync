@@ -1,9 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { API_ORIGIN, api, setSession } from "../services/api";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const initialError =
+    searchParams.get("error") === "google-auth-failed"
+      ? "Google sign-in failed. Please try again."
+      : "";
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({
     name: "",
@@ -12,7 +18,7 @@ function LoginPage() {
   });
   const [status, setStatus] = useState({
     loading: false,
-    error: "",
+    error: initialError,
     success: "",
   });
 
@@ -57,7 +63,8 @@ function LoginPage() {
         return;
       }
 
-      navigate("/trips");
+      const redirectPath = location.state?.from?.pathname || "/trips";
+      navigate(redirectPath, { replace: true });
     } catch (error) {
       setStatus({ loading: false, error: error.message, success: "" });
     }

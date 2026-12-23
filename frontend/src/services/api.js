@@ -1,6 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-export const API_ORIGIN = API_BASE_URL.replace(/\/api$/, "");
-export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:5000";
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_ORIGIN || "http://localhost:5000";
 const TOKEN_KEY = "tripSyncToken";
 const USER_KEY = "tripSyncUser";
 const LEGACY_TOKEN_KEY = "travelBuddyToken";
@@ -26,6 +26,7 @@ export function setSession({ token, user }) {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
   localStorage.removeItem(LEGACY_TOKEN_KEY);
   localStorage.removeItem(LEGACY_USER_KEY);
+  window.dispatchEvent(new Event("tripsync:auth-change"));
 }
 
 export function clearSession() {
@@ -33,6 +34,7 @@ export function clearSession() {
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(LEGACY_TOKEN_KEY);
   localStorage.removeItem(LEGACY_USER_KEY);
+  window.dispatchEvent(new Event("tripsync:auth-change"));
 }
 
 export function getStoredUser() {
@@ -68,6 +70,13 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    const isAuthEndpoint = path.startsWith("/auth/login") || path.startsWith("/auth/register");
+    if (response.status === 401 && token && !isAuthEndpoint) {
+      clearSession();
+      if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
     throw new Error(data.message || "Something went wrong");
   }
 
@@ -144,6 +153,16 @@ export const api = {
 
   markMessagesRead: (tripId) =>
     request(`/messages/read/${tripId}`, {
+      method: "PATCH",
+    }),
+
+  getChatMembers: (tripId) => request(`/messages/${tripId}/members`),
+
+  getDirectMessages: (tripId, targetUserId) =>
+    request(`/messages/${tripId}/dm/${targetUserId}`),
+
+  markDirectMessagesRead: (tripId, targetUserId) =>
+    request(`/messages/${tripId}/dm/${targetUserId}/read`, {
       method: "PATCH",
     }),
 

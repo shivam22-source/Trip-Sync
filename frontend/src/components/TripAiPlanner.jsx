@@ -11,7 +11,8 @@ function getTripDays(startDate, endDate) {
   const end = new Date(endDate);
   const diff = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
-  return Number.isFinite(diff) && diff > 0 ? diff : 3;
+  if (!Number.isFinite(diff) || diff <= 0) return 3;
+  return Math.min(14, Math.max(1, diff));
 }
 
 function getTripBudget(trip, days) {
@@ -130,16 +131,16 @@ function TripAiPlanner({ trip, isAdmin, onPlanSaved }) {
                   <div>
                     <p className="font-black text-slate-800">Activities</p>
                     <ul className="mt-1 list-disc space-y-1 pl-5">
-                      {(day.activities || []).map((activity) => (
-                        <li key={activity}>{activity}</li>
+                      {(day.activities || []).map((activity, idx) => (
+                        <li key={`${day.day}-act-${idx}`}>{activity}</li>
                       ))}
                     </ul>
                   </div>
                   <div>
                     <p className="font-black text-slate-800">Food</p>
                     <ul className="mt-1 list-disc space-y-1 pl-5">
-                      {(day.foodSuggestions || []).map((food) => (
-                        <li key={food}>{food}</li>
+                      {(day.foodSuggestions || []).map((food, idx) => (
+                        <li key={`${day.day}-food-${idx}`}>{food}</li>
                       ))}
                     </ul>
                     <p className="mt-3 font-bold text-slate-700">
@@ -155,8 +156,8 @@ function TripAiPlanner({ trip, isAdmin, onPlanSaved }) {
             <div className="mt-5 rounded-2xl bg-teal-50 p-4">
               <p className="font-black text-teal-900">Quick tips</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-semibold text-teal-800">
-                {plan.tips.map((tip) => (
-                  <li key={tip}>{tip}</li>
+                {plan.tips.map((tip, idx) => (
+                  <li key={`tip-${idx}`}>{tip}</li>
                 ))}
               </ul>
             </div>

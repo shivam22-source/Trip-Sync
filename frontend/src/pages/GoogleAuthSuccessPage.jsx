@@ -4,23 +4,28 @@ import { setSession } from "../services/api";
 
 function GoogleAuthSuccessPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams(); // Url came from auth controller ?token=....,?user=....
+  const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    const token = searchParams.get("token");
-    const rawUser = searchParams.get("user");
+    const hashParams = new URLSearchParams(
+      window.location.hash.startsWith("#")
+        ? window.location.hash.slice(1)
+        : window.location.hash
+    );
+    const token = hashParams.get("token") || searchParams.get("token");
+    const rawUser = hashParams.get("user") || searchParams.get("user");
 
     if (!token || !rawUser) {
-      navigate("/login");
+      navigate("/login?error=google-auth-failed", { replace: true });
       return;
     }
 
     try {
-      const user = JSON.parse(decodeURIComponent(rawUser));
+      const user = JSON.parse(rawUser);
       setSession({ token, user });
-      navigate("/profile");
+      navigate("/profile", { replace: true });
     } catch {
-      navigate("/login");
+      navigate("/login?error=google-auth-failed", { replace: true });
     }
   }, [navigate, searchParams]);
 

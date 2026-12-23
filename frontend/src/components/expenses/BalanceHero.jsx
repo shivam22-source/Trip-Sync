@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 const moneyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 
 function BalanceTile({ icon: Icon, label, value, tone }) {
@@ -47,11 +47,16 @@ function BalanceHero({ owe, owed }) {
           Net:{" "}
           <span
             className={
-              netBalance >= 0 ? "text-emerald-700" : "text-rose-700"
+              netBalance === 0
+                ? "text-slate-700"
+                : netBalance > 0
+                  ? "text-emerald-700"
+                  : "text-rose-700"
             }
           >
-            {moneyFormatter.format(Math.abs(netBalance))}
-            {netBalance >= 0 ? " to receive" : " to pay"}
+            {netBalance === 0
+              ? "All settled up"
+              : `${moneyFormatter.format(Math.abs(netBalance))}${netBalance > 0 ? " to receive" : " to pay"}`}
           </span>
         </div>
       </div>

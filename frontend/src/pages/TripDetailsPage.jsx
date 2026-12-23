@@ -230,10 +230,10 @@ function TripDetailsPage() {
     loadAdminData();
   }, [loadAdminData]);
 
-  async function runAction(action, successMessage) {
+  async function runAction(action, successMessage, actionName = "working") {
     setStatus((current) => ({
       ...current,
-      action: action.name,
+      action: actionName,
       error: "",
       success: "",
     }));
@@ -257,6 +257,9 @@ function TripDetailsPage() {
   }
 
   async function handleDeleteTrip() {
+    if (!window.confirm("Are you sure you want to permanently delete this trip?")) {
+      return;
+    }
     setStatus((current) => ({ ...current, action: "delete", error: "" }));
 
     try {
@@ -271,7 +274,7 @@ function TripDetailsPage() {
     }
   }
 
-  if (status.loading) {
+  if (status.loading && !trip) {
     return (
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="h-[520px] animate-pulse rounded-3xl bg-slate-200" />
@@ -444,6 +447,7 @@ function TripDetailsPage() {
 
       {hasTripMemberAccess && (
         <TripAiPlanner
+          key={trip._id}
           trip={trip}
           isAdmin={isAdmin}
           onPlanSaved={(aiItinerary) =>
@@ -473,24 +477,28 @@ function TripDetailsPage() {
                   <ProfileSummary person={request.userId} />
                   <div className="flex gap-2">
                     <button
+                      disabled={Boolean(status.action)}
                       onClick={() =>
                         runAction(
                           () => api.acceptRequest(id, request._id),
-                          "Request accepted."
+                          "Request accepted.",
+                          "accept"
                         )
                       }
-                      className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-black text-white"
+                      className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-black text-white disabled:opacity-60"
                     >
                       Accept
                     </button>
                     <button
+                      disabled={Boolean(status.action)}
                       onClick={() =>
                         runAction(
                           () => api.rejectRequest(id, request._id),
-                          "Request rejected."
+                          "Request rejected.",
+                          "reject"
                         )
                       }
-                      className="rounded-full bg-slate-200 px-4 py-2 text-sm font-black text-slate-700"
+                      className="rounded-full bg-slate-200 px-4 py-2 text-sm font-black text-slate-700 disabled:opacity-60"
                     >
                       Reject
                     </button>
