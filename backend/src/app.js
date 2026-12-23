@@ -9,6 +9,7 @@ const { allowedOrigins } = require("./config/cors");
 const passport = require("./config/passport");
 
 const app = express();
+app.set("trust proxy", 1);
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/user.routes");
 const tripRoutes = require("./routes/trip.routes");

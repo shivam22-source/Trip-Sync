@@ -17,9 +17,22 @@ const setRequestProperty = (req, key, value) => {
   }
 };
 
+const cleanBodySafely = (body) => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return clean(body);
+  }
+  const hasPassword = Object.prototype.hasOwnProperty.call(body, "password");
+  const originalPassword = body.password;
+  const cleaned = clean(body);
+  if (hasPassword && cleaned && typeof cleaned === "object") {
+    cleaned.password = originalPassword;
+  }
+  return cleaned;
+};
+
 const xssClean = () => (req, res, next) => {
   if (req.body) {
-    setRequestProperty(req, "body", clean(req.body));
+    setRequestProperty(req, "body", cleanBodySafely(req.body));
   }
 
   if (req.query) {

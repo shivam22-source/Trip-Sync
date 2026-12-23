@@ -35,9 +35,13 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
-          const email = profile.emails && profile.emails[0].value;
+          const primaryEmail = profile.emails?.[0];
+          const email = primaryEmail?.value;
+          const isEmailVerified =
+            primaryEmail?.verified === true ||
+            profile._json?.email_verified === true;
 
-          if (!email) {
+          if (!email || !isEmailVerified) {
             return done(null, false);
           }
 
@@ -46,12 +50,14 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
           let user = await User.findOne({ email });
 
           if (user) {
-            if (!user.name) {
-              user.name = googleName;
-            }
-
             if (!user.googleId) {
               user.googleId = profile.id;
+            } else if (user.googleId !== profile.id) {
+              return done(null, false);
+            }
+
+            if (!user.name) {
+              user.name = googleName;
             }
 
             if (!user.profilePhoto && googlePhoto) {

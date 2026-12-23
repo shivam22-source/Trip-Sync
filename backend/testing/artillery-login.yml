@@ -10,13 +10,9 @@ config:
 
 scenarios:
   - name: Login Test
-
     flow:
-
       - post:
-
           url: "/api/auth/login"
-
           json:
-            email: "shradha122@gmail.com"
-            password: "123456"
+            email: "{{ $processEnvironment.ARTILLERY_EMAIL }}"
+            password: "{{ $processEnvironment.ARTILLERY_PASSWORD }}"

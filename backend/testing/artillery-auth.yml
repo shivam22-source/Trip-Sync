@@ -6,19 +6,14 @@ config:
       arrivalRate: 5
 
 scenarios:
-
   - name: Authenticated APIs
-
     flow:
-
       - get:
           url: "/api/users/profile"
-
           headers:
-            Authorization: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhNGMwMTBkYjcwYzUzOGU0MDlmYjgzOSIsImlhdCI6MTc4MzM2NjY1MiwiZXhwIjoxNzgzOTcxNDUyfQ.StpgVKojgvyw7y2VKo_HeStBNJxUFSF_syLQaGMyWGg"
+            Authorization: "Bearer {{ $processEnvironment.ARTILLERY_TOKEN }}"
 
       - get:
-          url: "/api/trips/6a4b51b4b945d3ef2e354b1b"
-
+          url: "/api/trips/{{ $processEnvironment.ARTILLERY_TRIP_ID }}"
           headers:
-            Authorization: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhNGMwMTBkYjcwYzUzOGU0MDlmYjgzOSIsImlhdCI6MTc4MzM2NjY1MiwiZXhwIjoxNzgzOTcxNDUyfQ.StpgVKojgvyw7y2VKo_HeStBNJxUFSF_syLQaGMyWGg"
+            Authorization: "Bearer {{ $processEnvironment.ARTILLERY_TOKEN }}"

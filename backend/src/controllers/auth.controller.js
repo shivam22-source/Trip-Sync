@@ -11,6 +11,9 @@ function sanitizeUser(user) {
 }
 
 function createToken(userId) {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured");
+  }
   return jwt.sign(
     {
       id: userId,
@@ -29,7 +32,7 @@ const registerUser = async (req, res) => {
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "User already exists",
       });
     }
@@ -50,8 +53,14 @@ const registerUser = async (req, res) => {
       user: sanitizeUser(user),
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        message: "User already exists",
+      });
+    }
+    console.error("Register error:", error?.message || error);
     res.status(500).json({
-      message: error.message,
+      message: "Failed to register user",
     });
   }
 };
@@ -90,8 +99,9 @@ const loginUser = async (req, res) => {
       user: sanitizeUser(user),
     });
   } catch (error) {
+    console.error("Login error:", error?.message || error);
     res.status(500).json({
-      message: error.message,
+      message: "Failed to log in",
     });
   }
 };
@@ -99,8 +109,8 @@ const loginUser = async (req, res) => {
 const googleCallback = async (req, res) => {
   try {
     const token = createToken(req.user._id);
-    const user = encodeURIComponent(  //Making info encoded safety
-      JSON.stringify({//object to string
+    const user = encodeURIComponent(
+      JSON.stringify({
         _id: req.user._id,
         name: req.user.name,
         email: req.user.email,
@@ -109,8 +119,9 @@ const googleCallback = async (req, res) => {
     );
     const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
 
-    res.redirect(`${frontendUrl}/auth/google/success?token=${token}&user=${user}`);
-  } catch (error) {
+    // Use URL fragment so tokens are not sent in HTTP logs, proxies, or Referer headers.
+    res.redirect(`${frontendUrl}/auth/google/success#token=${token}&user=${user}`);
+  } catch {
     const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
     res.redirect(`${frontendUrl}/login?error=google-auth-failed`);
   }

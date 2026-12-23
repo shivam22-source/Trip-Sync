@@ -264,7 +264,11 @@ Return only valid JSON in this exact shape:
       generatedAt: new Date(),
     };
     await trip.save();
-    await redis.del(`trip:${tripId}`);
+    try {
+      await redis.del(`trip:${tripId}`);
+    } catch (cacheError) {
+      console.warn("Redis cache delete failed after AI plan save:", cacheError?.message || cacheError);
+    }
 
     res.status(200).json({
       success: true,
@@ -272,19 +276,19 @@ Return only valid JSON in this exact shape:
       aiItinerary: trip.aiItinerary,
     });
   } catch (error) {
-    console.error("AI TRIP ERROR:", error);
+    console.error("AI TRIP ERROR:", error?.message || error);
 
-    if (error.code === "INVALID_RECEIPT_URL") {
-      return res.status(400).json({
+    if (error.code === "AI_OUTPUT_INVALID") {
+      return res.status(502).json({
         success: false,
-        message: error.message,
+        message: "AI returned an invalid itinerary format. Please try again.",
       });
     }
 
     if (error.status === 400) {
-      return res.status(500).json({
+      return res.status(400).json({
         success: false,
-        message: "Gemini API key or model is not valid.",
+        message: "Invalid trip plan request or AI configuration.",
       });
     }
 

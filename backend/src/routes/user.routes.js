@@ -7,20 +7,23 @@ const User = require("../models/User");
 
 const router = express.Router();
 
-function parseJsonField(value, fallback) {
+function parseJsonObject(value) {
   if (!value) {
-    return fallback;
+    return {};
   }
 
-  if (typeof value !== "string") {
-    return value;
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return {};
+    }
   }
 
-  try {
-    return JSON.parse(value);
-  } catch {
-    return fallback;
-  }
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed
+    : {};
 }
 
 function uploadBufferToCloudinary(file, folder) {
@@ -59,8 +62,9 @@ router.get("/profile", protect, async (req, res) => {
       user,
     });
   } catch (error) {
+    console.error("Get profile error:", error?.message || error);
     res.status(500).json({
-      message: error.message,
+      message: "Failed to fetch profile",
     });
   }
 });
@@ -79,9 +83,10 @@ router.patch("/profile", protect, upload.single("profilePhoto"), async (req, res
       travelProfile = {},
       compatibility = {},
     } = req.body;
-    const parsedPreferences = parseJsonField(preferences, {});
-    const parsedTravelProfile = parseJsonField(travelProfile, {});
-    const parsedCompatibility = parseJsonField(compatibility, {});
+    const parsedPreferences = parseJsonObject(preferences);
+    const parsedTravelProfile = parseJsonObject(travelProfile);
+    const parsedCompatibility = parseJsonObject(compatibility);
+    const numericAge = age !== undefined && age !== "" ? Number(age) : undefined;
     let profilePhoto = "";
 
     if (req.file) {
@@ -93,16 +98,20 @@ router.patch("/profile", protect, upload.single("profilePhoto"), async (req, res
     }
 
     const updateData = {
-      ...(name ? { name } : {}),
+      ...(typeof name === "string" && name.trim() ? { name: name.trim().slice(0, 60) } : {}),
       ...(typeof bio === "string" ? { bio } : {}),
-      ...(age ? { age: Number(age) } : {}),
+      ...(Number.isFinite(numericAge) && numericAge >= 1 && numericAge <= 120 ? { age: Math.floor(numericAge) } : {}),
       ...(typeof gender === "string" ? { gender } : {}),
       ...(typeof city === "string" ? { city } : {}),
       ...(typeof occupation === "string" ? { occupation } : {}),
       ...(typeof languages === "string" ? { languages } : {}),
       ...(profilePhoto ? { profilePhoto } : {}),
-      ...(parsedPreferences.vibe ? { "preferences.vibe": parsedPreferences.vibe } : {}),
-      ...(parsedPreferences.budget ? { "preferences.budget": parsedPreferences.budget } : {}),
+      ...(typeof parsedPreferences.vibe === "string" && parsedPreferences.vibe
+        ? { "preferences.vibe": parsedPreferences.vibe }
+        : {}),
+      ...(typeof parsedPreferences.budget === "string" && parsedPreferences.budget
+        ? { "preferences.budget": parsedPreferences.budget }
+        : {}),
       ...(typeof parsedPreferences.smoking === "boolean"
         ? { "preferences.smoking": parsedPreferences.smoking }
         : {}),
@@ -182,8 +191,9 @@ router.patch("/profile", protect, upload.single("profilePhoto"), async (req, res
       user,
     });
   } catch (error) {
+    console.error("Update profile error:", error?.message || error);
     res.status(500).json({
-      message: error.message,
+      message: "Failed to update profile",
     });
   }
 });

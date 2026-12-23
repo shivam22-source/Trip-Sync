@@ -1,6 +1,7 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 
-const upload =require("../middleware/upload.middleware");
+const upload = require("../middleware/upload.middleware");
 const validate = require("../middleware/validate.middleware");
 const {
   createExpenseSchema,
@@ -12,14 +13,22 @@ const {
   getTripExpenses,
   settleTripPayment,
 } = require("../controllers/expense.controller");
-//ai feature
-const {extractReceiptExpense} = require("../controllers/ai.controller");
-
+const { extractReceiptExpense } = require("../controllers/ai.controller");
 const protect = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
-router.get("/:tripId", protect,  getTripExpenses);
+const ocrLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: "Too many receipt scan requests. Please try again shortly.",
+  },
+});
+
+router.get("/:tripId", protect, getTripExpenses);
 router.post(
   "/:tripId",
   protect,
@@ -34,11 +43,10 @@ router.post(
   settleTripPayment
 );
 
-// AI receipt extraction(OCR)
-
 router.post(
   "/:tripId/extract-receipt",
   protect,
+  ocrLimiter,
   extractReceiptExpense
 );
 
