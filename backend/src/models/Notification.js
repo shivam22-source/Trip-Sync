@@ -42,9 +42,14 @@ const notificationSchema =
         default: false,
       },
       emailSent: {
-  type: Boolean,
-  default: false,
-}
+        type: Boolean,
+        default: false,
+      },
+      reminderKind: {
+        type: String,
+        enum: ["30d", "24h", ""],
+        default: "",
+      },
     },
     
 
@@ -54,6 +59,7 @@ const notificationSchema =
   );
 
 notificationSchema.index({ receiver: 1, createdAt: -1 });
+notificationSchema.index({ tripId: 1, type: 1, reminderKind: 1, receiver: 1 });
 
 module.exports =
   mongoose.model(

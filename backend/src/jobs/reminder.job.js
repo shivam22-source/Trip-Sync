@@ -1,32 +1,42 @@
 const reminderQueue = require("../queues/reminder.queue");
 
-function withRedisTimeout(operation, label) {
+const REMINDER_OFFSETS = [
+  { kind: "30d", offsetMs: 30 * 24 * 60 * 60 * 1000, label: "1 month" },
+  { kind: "24h", offsetMs: 24 * 60 * 60 * 1000, label: "1 day" },
+];
+
+function withRedisTimeout(operation, label, timeoutMs = 2500) {
+  let timer;
+  const wrapped = Promise.resolve(operation);
+  wrapped.catch(() => {});
+
   return Promise.race([
-    operation,
-    new Promise((_, reject) =>
-      setTimeout(
+    wrapped,
+    new Promise((_, reject) => {
+      timer = setTimeout(
         () => reject(new Error(`${label} timed out. Is Redis running?`)),
-        1500
-      )
-    ),
-  ]);
+        timeoutMs
+      );
+    }),
+  ]).finally(() => {
+    clearTimeout(timer);
+  });
 }
 
-//JOB ID
-function getReminderJobId(tripId) {
-  return `trip-reminder-${tripId}`;
+function getReminderJobId(tripId, kind = "24h") {
+  return `trip-reminder-${tripId.toString()}-${kind}`;
 }
 
-
-//Schedulingggg
-async function scheduleTripReminder(tripId, delay) {
-  const jobId =getReminderJobId(tripId);
+async function scheduleTripReminder(tripId, delay, kind = "24h") {
+  const normalizedTripId = tripId.toString();
+  const jobId = getReminderJobId(normalizedTripId, kind);
 
   const job = await withRedisTimeout(
     reminderQueue.add(
       "trip-start-reminder",
       {
-        tripId,
+        tripId: normalizedTripId,
+        reminderKind: kind,
       },
       {
         jobId,
@@ -36,47 +46,74 @@ async function scheduleTripReminder(tripId, delay) {
           type: "exponential",
           delay: 1000,
         },
+        removeOnComplete: { count: 100 },
+        removeOnFail: { count: 100 },
       }
     ),
-    "Reminder scheduling"
+    `Reminder scheduling (${kind})`
   );
 
   console.log(`Reminder job scheduled: ${job.id}`);
-
   return job;
 }
 
-//cancel 
-async function cancelTripReminder(tripId) {
-  const jobId = getReminderJobId(tripId);
+async function scheduleAllTripReminders(tripId, startDate) {
+  const tripStartTime = new Date(startDate).getTime();
+  if (Number.isNaN(tripStartTime)) {
+    throw new Error("Invalid trip start date");
+  }
+
+  const now = Date.now();
+  const scheduled = [];
+
+  for (const reminder of REMINDER_OFFSETS) {
+    const delay = tripStartTime - reminder.offsetMs - now;
+    if (delay > 0) {
+      const job = await scheduleTripReminder(tripId, delay, reminder.kind);
+      scheduled.push(job);
+    }
+  }
+
+  return scheduled;
+}
+
+async function cancelTripReminder(tripId, kind = "24h") {
+  const normalizedTripId = tripId.toString();
+  const jobId = getReminderJobId(normalizedTripId, kind);
 
   const job = await withRedisTimeout(
     reminderQueue.getJob(jobId),
-    "Reminder lookup"
+    `Reminder lookup (${kind})`
   );
 
   if (!job) {
-    console.log(`No reminder job found for trip ${tripId}`);
     return false;
   }
 
-  await job.remove();
-
+  await withRedisTimeout(job.remove(), `Reminder removal (${kind})`);
   console.log(`Reminder job removed: ${jobId}`);
-
   return true;
 }
 
-//reschdule
-async function rescheduleTripReminder(tripId, newDelay) {
-  await cancelTripReminder(tripId);
+async function cancelAllTripReminders(tripId) {
+  const results = [];
+  for (const reminder of REMINDER_OFFSETS) {
+    results.push(await cancelTripReminder(tripId, reminder.kind));
+  }
+  return results;
+}
 
-  return scheduleTripReminder(tripId, newDelay);
+async function rescheduleTripReminder(tripId, newDelay, kind = "24h") {
+  await cancelTripReminder(tripId, kind);
+  return scheduleTripReminder(tripId, newDelay, kind);
 }
 
 module.exports = {
+  REMINDER_OFFSETS,
   getReminderJobId,
   scheduleTripReminder,
+  scheduleAllTripReminders,
   cancelTripReminder,
+  cancelAllTripReminders,
   rescheduleTripReminder,
 };
