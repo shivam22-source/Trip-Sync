@@ -236,4 +236,56 @@ describe("calculateSettlementPlan", () => {
       { from: "b", to: "a", amount: 300 },
     ])).toEqual([]);
   });
+
+  test("handles populated Mongoose-like split.userId and settlement objects", () => {
+    const populatedMembers = [
+      { _id: { toString: () => "a" }, name: "Audit User A" },
+      { _id: { toString: () => "b" }, name: "Audit User B" },
+    ];
+    const expenses = [
+      {
+        amount: 3000,
+        paidBy: { _id: "a", name: "Audit User A" },
+        splits: [{ userId: { _id: "a", name: "Audit User A" }, amount: 3000 }],
+      },
+      {
+        amount: 3000,
+        paidBy: { _id: "a", name: "Audit User A" },
+        splits: [
+          { userId: { _id: "a", name: "Audit User A" }, amount: 1500 },
+          { userId: { _id: "b", name: "Audit User B" }, amount: 1500 },
+        ],
+      },
+      {
+        amount: 1000,
+        paidBy: { _id: "b", name: "Audit User B" },
+        splits: [
+          { userId: { _id: "a", name: "Audit User A" }, amount: 500 },
+          { userId: { _id: "b", name: "Audit User B" }, amount: 500 },
+        ],
+      },
+    ];
+
+    expect(calculateBalance(expenses, populatedMembers, [], "a")).toEqual({
+      owe: 0,
+      owed: 1000,
+    });
+    expect(calculateBalance(expenses, populatedMembers, [], "b")).toEqual({
+      owe: 1000,
+      owed: 0,
+    });
+    expect(calculateSettlementPlan(expenses, populatedMembers, [])).toEqual([
+      {
+        id: "b-a",
+        from: { userId: populatedMembers[1]._id, name: "Audit User B" },
+        to: { userId: populatedMembers[0]._id, name: "Audit User A" },
+        amount: 1000,
+      },
+    ]);
+    expect(
+      calculateSettlementPlan(expenses, populatedMembers, [
+        { from: { _id: "b" }, to: { _id: "a" }, amount: 1000 },
+      ])
+    ).toEqual([]);
+  });
 });

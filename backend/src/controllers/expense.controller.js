@@ -11,6 +11,7 @@ const streamifier = require("streamifier");
 const { extractReceiptDataFromUrl } = require("./ai.controller");
 
 const {
+  roundMoney,
   generateEqualSplits,
   calculateRawBalances,
   applySettlementsToBalances,
@@ -55,7 +56,8 @@ function normalizeExpenseCategory(category) {
 }
 
 function getStatusCode(reason) {
-  return reason === "Trip not found" || reason === "Invalid trip id" ? 404 : 403;
+  if (reason === "Invalid trip id") return 400;
+  return reason === "Trip not found" ? 404 : 403;
 }
 
 function getMemberIds(trip) {
@@ -294,38 +296,78 @@ const settleTripPayment = async (req, res) => {
       return res.status(400).json({ message: "Settlement details are required" });
     }
 
-    if (from !== userId && to !== userId) {
+    const fromId = from.toString();
+    const toId = to.toString();
+    const roundedAmount = roundMoney(Number(amount));
+
+    if (!Number.isFinite(roundedAmount) || roundedAmount < 0.01) {
+      return res.status(400).json({ message: "Settlement amount must be at least Rs 0.01" });
+    }
+
+    if (fromId === toId) {
+      return res.status(400).json({ message: "Cannot settle a payment with yourself" });
+    }
+
+    if (fromId !== userId && toId !== userId) {
       return res.status(403).json({
         message: "You can only settle payments involving you",
       });
     }
 
     const memberIds = getMemberIds(access.trip);
-    if (!memberIds.includes(from) || !memberIds.includes(to)) {
+    if (!memberIds.includes(fromId) || !memberIds.includes(toId)) {
       return res.status(400).json({
         message: "Settlement users must be trip members",
       });
     }
 
+    const tripMembers = await getTripMembers(access.trip);
+    const expenses = await Expense.find({ tripId })
+      .populate("paidBy", "name email")
+      .populate("splits.userId", "name email");
+    const paidSettlements = await Settlement.find({ tripId });
+    const plan = calculateSettlementPlan(expenses, tripMembers, paidSettlements);
+    const pendingTransfer = plan.find(
+      (entry) =>
+        entry.from.userId.toString() === fromId &&
+        entry.to.userId.toString() === toId
+    );
+
+    if (!pendingTransfer) {
+      return res.status(400).json({
+        message: "No pending balance found between these members",
+      });
+    }
+
+    if (roundedAmount > pendingTransfer.amount) {
+      return res.status(400).json({
+        message: `Settlement amount exceeds the pending balance of Rs ${pendingTransfer.amount}`,
+      });
+    }
+
     await Settlement.create({
       tripId,
-      from,
-      to,
-      amount: Number(amount),
+      from: fromId,
+      to: toId,
+      amount: roundedAmount,
       markedPaidBy: userId,
     });
 
     const sender = await User.findById(userId).select("name");
-    const receiver = from === userId ? to : from;
+    const receiver = fromId === userId ? toId : fromId;
 
-    await Notification.create({
-      receiver,
-      sender: userId,
-      tripId,
-      type: "payment-settled",
-      message: `${sender?.name || "A traveler"} settled Rs ${Number(amount)}`,
-    });
-    emitNotification(req, receiver);
+    try {
+      await Notification.create({
+        receiver,
+        sender: userId,
+        tripId,
+        type: "payment-settled",
+        message: `${sender?.name || "A traveler"} settled Rs ${roundedAmount}`,
+      });
+      emitNotification(req, receiver);
+    } catch (notifError) {
+      console.error("Settlement notification error:", notifError.message);
+    }
 
     res.status(200).json({ message: "Payment marked as paid" });
   } catch (error) {

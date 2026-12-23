@@ -1,5 +1,15 @@
+function getUserIdString(value) {
+  if (!value) return "";
+  if (typeof value === "object" && value._id !== undefined && value._id !== null) {
+    return value._id.toString();
+  }
+  return value.toString();
+}
+
 function toPaise(amount) {
-  return Math.round((Number(amount) + Number.EPSILON) * 100);
+  const num = Number(amount);
+  if (!Number.isFinite(num)) return 0;
+  return Math.sign(num) * Math.round((Math.abs(num) + 1e-9) * 100);
 }
 
 function roundMoney(amount) {
@@ -22,13 +32,17 @@ function getExpenseSplits(expense, members) {
 }
 
 function generateEqualSplits(amount, userIds) {
-  const uniqueIds = [...new Set(userIds.map((id) => id.toString()))].sort();
+  const uniqueIds = [...new Set(userIds.map((id) => getUserIdString(id)).filter(Boolean))].sort();
 
   if (!uniqueIds.length) {
     throw new Error("At least one participant is required");
   }
 
   const totalPaise = toPaise(amount);
+  if (totalPaise <= 0) {
+    throw new Error("Expense amount must be greater than zero");
+  }
+
   const basePaise = Math.floor(totalPaise / uniqueIds.length);
   const remainder = totalPaise % uniqueIds.length;
 
@@ -41,7 +55,7 @@ function generateEqualSplits(amount, userIds) {
 function calculateRawBalances(expenses, members) {
   const balances = new Map(
     members.map((member) => [
-      member._id.toString(),
+      getUserIdString(member._id),
       {
         userId: member._id,
         name: member.name || "Traveler",
@@ -51,8 +65,8 @@ function calculateRawBalances(expenses, members) {
   );
 
   expenses.forEach((expense) => {
-    const paidById = expense.paidBy?._id?.toString() || expense.paidBy?.toString();
-    const payerBalance = balances.get(paidById);
+    const paidById = getUserIdString(expense.paidBy);
+    let payerBalance = balances.get(paidById);
 
     if (!payerBalance) {
       return;
@@ -65,17 +79,27 @@ function calculateRawBalances(expenses, members) {
       0
     );
 
-    if (splitTotalPaise !== expensePaise) {
+    if (expensePaise <= 0 || splitTotalPaise !== expensePaise) {
       return;
     }
 
     payerBalance.balancePaise += expensePaise;
 
     splits.forEach((split) => {
-      const memberBalance = balances.get(split.userId.toString());
-      if (memberBalance) {
-        memberBalance.balancePaise -= toPaise(split.amount);
+      const splitUserId = getUserIdString(split.userId);
+      if (!splitUserId) {
+        return;
       }
+      let memberBalance = balances.get(splitUserId);
+      if (!memberBalance) {
+        memberBalance = {
+          userId: split.userId?._id || split.userId,
+          name: split.userId?.name || "Former Member",
+          balancePaise: 0,
+        };
+        balances.set(splitUserId, memberBalance);
+      }
+      memberBalance.balancePaise -= toPaise(split.amount);
     });
   });
 
@@ -93,23 +117,25 @@ function calculateRawBalances(expenses, members) {
 
 function applySettlementsToBalances(balances, settlements) {
   settlements.forEach((settlement) => {
-    const fromBalance = balances.get(settlement.from.toString());
-    const toBalance = balances.get(settlement.to.toString());
+    const fromId = getUserIdString(settlement.from);
+    const toId = getUserIdString(settlement.to);
+    const fromBalance = balances.get(fromId);
+    const toBalance = balances.get(toId);
     const settlementPaise = toPaise(settlement.amount);
 
-    if (fromBalance) {
-      fromBalance.balance = (toPaise(fromBalance.balance) + settlementPaise) / 100;
+    if (!fromBalance || !toBalance || settlementPaise <= 0) {
+      return;
     }
-    if (toBalance) {
-      toBalance.balance = (toPaise(toBalance.balance) - settlementPaise) / 100;
-    }
+
+    fromBalance.balance = (toPaise(fromBalance.balance) + settlementPaise) / 100;
+    toBalance.balance = (toPaise(toBalance.balance) - settlementPaise) / 100;
   });
 }
 
 function calculateBalance(expenses, members, settlements, userId) {
   const balances = calculateRawBalances(expenses, members);
   applySettlementsToBalances(balances, settlements);
-  const userBalance = roundMoney(balances.get(userId)?.balance || 0);
+  const userBalance = roundMoney(balances.get(getUserIdString(userId))?.balance || 0);
 
   return {
     owe: userBalance < 0 ? Math.abs(userBalance) : 0,

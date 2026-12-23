@@ -23,7 +23,7 @@ const settlementSchema = new mongoose.Schema(
     amount: {
       type: Number,
       required: true,
-      min: 1,
+      min: 0.01,
     },
 
     markedPaidBy: {
@@ -41,5 +41,7 @@ const settlementSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+settlementSchema.index({ tripId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Settlement", settlementSchema);
