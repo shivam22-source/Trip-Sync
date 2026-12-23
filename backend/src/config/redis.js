@@ -5,6 +5,8 @@ const redis = new Redis(
   {
     maxRetriesPerRequest: 1,
     connectTimeout: 1000,
+    enableOfflineQueue: false,
+    retryStrategy: (times) => Math.min(times * 1000, 30000),
   }
 );
 
@@ -13,7 +15,7 @@ redis.on("connect", () => {
 });
 
 redis.on("error", (error) => {
-  console.error("Redis error:", error.message);
+  console.error("Redis error:", error?.message || error?.code || "connection failed");
 });
 
 module.exports = redis;

@@ -1,40 +1,39 @@
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 
-const socketAuthMiddleware = (
-  socket,
-  next
-) => {
-
+const socketAuthMiddleware = (socket, next) => {
   try {
-
-    const token =
-      socket.handshake.auth.token;
-
-    if (!token) {
-
-      return next(
-        new Error("Unauthorized")
-      );
-
+    if (!process.env.JWT_SECRET) {
+      return next(new Error("Authentication service unavailable"));
     }
 
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
+    const authHeader = socket.handshake?.headers?.authorization;
+    const headerToken =
+      typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : null;
+    const token = socket.handshake?.auth?.token || headerToken;
 
-    socket.userId = decoded.id;
+    if (!token) {
+      return next(new Error("Unauthorized"));
+    }
 
-    next();
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
 
+    if (!decoded?.id || !mongoose.Types.ObjectId.isValid(decoded.id)) {
+      return next(new Error("Invalid token"));
+    }
+
+    socket.userId = decoded.id.toString();
+    return next();
   } catch (error) {
-
-    next(
-      new Error("Invalid token")
-    );
-
+    if (error?.name === "TokenExpiredError") {
+      return next(new Error("Token expired"));
+    }
+    return next(new Error("Invalid token"));
   }
-
 };
 
 module.exports = socketAuthMiddleware;

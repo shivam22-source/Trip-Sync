@@ -1,5 +1,5 @@
-const Notification =
-require("../models/Notification");
+const mongoose = require("mongoose");
+const Notification = require("../models/Notification");
 const Member = require("../models/Member");
 const Trip = require("../models/Trip");
 
@@ -23,6 +23,10 @@ async function syncPendingRequestNotifications(userId) {
 
   await Promise.all(
     pendingRequests.map(async (request) => {
+      if (!request.userId?._id || !request.tripId?._id) {
+        return;
+      }
+
       const existingNotification = await Notification.findOne({
         receiver: userId,
         sender: request.userId._id,
@@ -45,17 +49,13 @@ async function syncPendingRequestNotifications(userId) {
   );
 }
 
-const getNotifications =
-async (req, res) => {
-
+const getNotifications = async (req, res) => {
   try {
-
     await syncPendingRequestNotifications(req.user.id);
 
-    const notifications =
-      await Notification.find({
-        receiver: req.user.id,
-      })
+    const notifications = await Notification.find({
+      receiver: req.user.id,
+    })
       .populate("sender", "name profilePhoto")
       .populate("tripId", "title")
       .sort({ createdAt: -1 })
@@ -67,9 +67,17 @@ async (req, res) => {
           return notification;
         }
 
+        if (!notification.tripId?._id || !notification.sender?._id) {
+          return {
+            ...notification,
+            memberId: null,
+            requestStatus: "missing",
+          };
+        }
+
         const request = await Member.findOne({
-          tripId: notification.tripId?._id,
-          userId: notification.sender?._id,
+          tripId: notification.tripId._id,
+          userId: notification.sender._id,
         }).select("_id status");
 
         return {
@@ -80,37 +88,34 @@ async (req, res) => {
       })
     );
 
-    res.status(200).json(
-      notificationsWithRequestState
-    );
-
-  } catch (error) {
-
+    res.status(200).json(notificationsWithRequestState);
+  } catch {
     res.status(500).json({
-      message:
-        "Failed to fetch notifications",
+      message: "Failed to fetch notifications",
     });
   }
 };
-//socket io with notification controller but mongodb remain source of truth
-const markNotificationRead =
-async (req, res) => {
 
+const markNotificationRead = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.notificationId)) {
+      return res.status(400).json({
+        message: "Invalid notification id",
+      });
+    }
 
-    const notification =
-      await Notification.findOneAndUpdate(
-        {
-          _id: req.params.notificationId,
-          receiver: req.user.id,
-        },
-        {
-          isRead: true,
-        },
-        {
-          new: true,
-        }
-      );
+    const notification = await Notification.findOneAndUpdate(
+      {
+        _id: req.params.notificationId,
+        receiver: req.user.id,
+      },
+      {
+        isRead: true,
+      },
+      {
+        new: true,
+      }
+    );
 
     if (!notification) {
       return res.status(404).json({
@@ -119,20 +124,15 @@ async (req, res) => {
     }
 
     res.status(200).json(notification);
-
-  } catch (error) {
-
+  } catch {
     res.status(500).json({
       message: "Failed to mark notification read",
     });
   }
 };
 
-const markAllNotificationsRead =
-async (req, res) => {
-
+const markAllNotificationsRead = async (req, res) => {
   try {
-
     await Notification.updateMany(
       {
         receiver: req.user.id,
@@ -146,9 +146,7 @@ async (req, res) => {
     res.status(200).json({
       message: "Notifications marked as read",
     });
-
-  } catch (error) {
-
+  } catch {
     res.status(500).json({
       message: "Failed to mark notifications read",
     });
