@@ -3,8 +3,9 @@
 // ===============================
 const mongoose = require("mongoose");
 const {
-  scheduleTripReminder,
-} = require("../jobs/reminder.job")
+  scheduleAllTripReminders,
+  cancelAllTripReminders,
+} = require("../jobs/reminder.job");
 
 //Redis config
 const redis =require("../config/redis")
@@ -290,21 +291,8 @@ const createTrip = async (req, res) => {
       currentMembers: [req.user.id],
     });
 
-    const tripStartTime = new Date(trip.startDate).getTime();
-
-    if (Number.isNaN(tripStartTime)) {
-      throw new Error("Invalid trip start date");
-    }
-
-    const reminderTime =
-      tripStartTime - 24 * 60 * 60 * 1000;
-
-    const delay = reminderTime - Date.now();
-
     try {
-      if (delay > 0) {
-        await scheduleTripReminder(trip._id, delay);
-      }
+      await scheduleAllTripReminders(trip._id.toString(), trip.startDate);
     } catch (error) {
       console.warn(
         "Trip reminder scheduling failed:",
@@ -985,6 +973,12 @@ const deleteTrip = async (req, res) => {
     await Member.deleteMany({ tripId: trip._id });
     await Message.deleteMany({ tripId: trip._id });
 
+    try {
+      await cancelAllTripReminders(trip._id.toString());
+    } catch (error) {
+      console.warn("Trip reminder cancellation failed:", error.message);
+    }
+
     await trip.deleteOne();
     try {
       await redis.del(`trip:${req.params.id}`);
@@ -1002,6 +996,77 @@ const deleteTrip = async (req, res) => {
   }
 };
 
+const updateTrip = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid trip id" });
+    }
+
+    const trip = await Trip.findById(req.params.id);
+    if (!trip) {
+      return res.status(404).json({ message: "Trip not found" });
+    }
+
+    if (trip.admin.toString() !== req.user.id) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    const allowedFields = [
+      "title",
+      "destination",
+      "description",
+      "startDate",
+      "endDate",
+      "category",
+      "budget",
+      "maxMembers",
+    ];
+    const previousStartTime = new Date(trip.startDate).getTime();
+
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        trip[field] = req.body[field];
+      }
+    });
+
+    if (new Date(trip.endDate).getTime() < new Date(trip.startDate).getTime()) {
+      return res.status(400).json({ message: "End date must be on or after start date" });
+    }
+
+    if (trip.maxMembers < trip.currentMembers.length) {
+      return res.status(400).json({
+        message: "Max members cannot be less than current joined members",
+      });
+    }
+
+    await trip.save();
+
+    try {
+      await redis.del(`trip:${trip._id}`);
+    } catch (error) {
+      console.warn("Redis cache delete failed:", error?.message || error);
+    }
+
+    const newStartTime = new Date(trip.startDate).getTime();
+    if (newStartTime !== previousStartTime) {
+      try {
+        await cancelAllTripReminders(trip._id.toString());
+        await scheduleAllTripReminders(trip._id.toString(), trip.startDate);
+      } catch (reminderError) {
+        console.warn("Trip reminder reschedule failed:", reminderError?.message || reminderError);
+      }
+    }
+
+    return res.status(200).json({
+      message: "Trip updated successfully",
+      trip,
+    });
+  } catch (error) {
+    console.error("Update trip error:", error?.message || error);
+    return res.status(500).json({ message: "Failed to update trip" });
+  }
+};
+
 module.exports = {
   createTrip,
   getTrips,
@@ -1010,5 +1075,6 @@ module.exports = {
   rejectMember,
   getPendingRequests,
   getSingleTrip,
+  updateTrip,
   deleteTrip,
 };

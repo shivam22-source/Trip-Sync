@@ -57,10 +57,24 @@ const aiTripPlanSchema = Joi.object({
   style: Joi.string().trim().max(40).default("peaceful"),
 });
 
+const updateTripSchema = Joi.object({
+  title: Joi.string().trim().min(2).max(100).optional(),
+  destination: Joi.string().trim().min(2).max(80).optional(),
+  description: Joi.string().trim().allow("").max(1000).optional(),
+  startDate: Joi.date().optional(),
+  endDate: Joi.date().optional(),
+  category: Joi.string()
+    .valid("adventure", "party", "trek", "luxury", "peaceful")
+    .optional(),
+  budget: Joi.string().valid("low", "medium", "high").optional(),
+  maxMembers: Joi.number().integer().min(2).max(50).optional(),
+}).min(1);
+
 module.exports = {
   registerSchema,
   loginSchema,
   createTripSchema,
+  updateTripSchema,
   createExpenseSchema,
   settlePaymentSchema,
   aiTripPlanSchema,
