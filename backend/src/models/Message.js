@@ -14,10 +14,17 @@ const messageSchema = new mongoose.Schema(
       required: true,
     },
 
+    recipient: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
     content: {
       type: String,
       required: true,
       trim: true,
+      maxlength: 2000,
     },
 
     type: {
@@ -30,6 +37,13 @@ const messageSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+
+    readBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   {
     timestamps: true,
@@ -37,5 +51,6 @@ const messageSchema = new mongoose.Schema(
 );
 
 messageSchema.index({ tripId: 1, createdAt: -1 });
+messageSchema.index({ tripId: 1, recipient: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Message", messageSchema);
