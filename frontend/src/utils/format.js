@@ -19,6 +19,40 @@ export function formatTripBudget(budgetPerDay) {
   return `${formatINR(budgetPerDay.min || budgetPerDay.max)}/day`;
 }
 
+export function getTripDaysCount(startDate, endDate) {
+  if (!startDate || !endDate) return 0;
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
+  const diff = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+  return diff > 0 ? diff : 0;
+}
+
+export function formatTripTotalEstimate(budgetPerDay, startDate, endDate) {
+  const days = getTripDaysCount(startDate, endDate);
+  if (!days || !budgetPerDay || (!budgetPerDay.min && !budgetPerDay.max)) {
+    return "";
+  }
+  const minTotal = (budgetPerDay.min || 0) * days;
+  const maxTotal = (budgetPerDay.max || 0) * days;
+  if (minTotal && maxTotal) {
+    return `~${formatINR(minTotal)}–${formatINR(maxTotal)} total (${days}d)`;
+  }
+  return `~${formatINR(minTotal || maxTotal)} total (${days}d)`;
+}
+
+export function getBudgetTierLabel(tier) {
+  if (tier === "low") return "Budget";
+  if (tier === "high") return "Premium";
+  return "Comfort";
+}
+
+export function getBudgetRangeForTier(tier) {
+  if (tier === "low") return { min: 500, max: 1200 };
+  if (tier === "high") return { min: 3000, max: 8000 };
+  return { min: 1200, max: 3000 };
+}
+
 export function formatShortDate(dateValue) {
   if (!dateValue) return "TBA";
   const parsed = new Date(dateValue);

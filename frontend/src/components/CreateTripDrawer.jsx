@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { ImageUp, X } from "lucide-react";
 
+import { formatTripTotalEstimate, getBudgetRangeForTier } from "../utils/format";
+
 function CreateTripDrawer({
   isOpen,
   onClose,
@@ -163,16 +165,16 @@ function CreateTripDrawer({
                   </select>
                 </label>
                 <label className="block">
-                  <span className="text-xs font-semibold text-ink-secondary">Daily budget</span>
+                  <span className="text-xs font-semibold text-ink-secondary">Style & budget</span>
                   <select
                     name="budget"
                     value={form.budget}
                     onChange={onChange}
                     className={inputClass}
                   >
-                    <option value="low">₹100–800</option>
-                    <option value="medium">₹800–3,000</option>
-                    <option value="high">₹3,000+</option>
+                    <option value="low">Budget (₹500–1,200/day)</option>
+                    <option value="medium">Comfort (₹1,200–3,000/day)</option>
+                    <option value="high">Premium (₹3,000+/day)</option>
                   </select>
                 </label>
                 <label className="block">
@@ -189,6 +191,11 @@ function CreateTripDrawer({
                   />
                 </label>
               </div>
+              {formatTripTotalEstimate(getBudgetRangeForTier(form.budget), form.startDate, form.endDate) && (
+                <p className="money mt-3 rounded-lg bg-alpine-soft px-3 py-2 text-xs font-medium text-alpine">
+                  Estimated {formatTripTotalEstimate(getBudgetRangeForTier(form.budget), form.startDate, form.endDate)} per person (excl. flights/trains).
+                </p>
+              )}
             </div>
 
             <div className="border-t border-line-subtle pt-4">

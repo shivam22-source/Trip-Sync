@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import {
   formatDateRange,
   formatTripBudget,
+  formatTripTotalEstimate,
   getMonogramTone,
 } from "../utils/format";
 
@@ -72,12 +73,19 @@ function TripCard({ trip }) {
         </p>
 
         {/* Clean tabular metadata row (no double-nested grey boxes) */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-secondary">
-          <span className="money">{formatDateRange(trip.startDate, trip.endDate)}</span>
-          <span className="text-line-strong">·</span>
-          <span className="money font-semibold text-alpine">
-            {formatTripBudget(trip.budgetPerDay)}
-          </span>
+        <div className="mt-4 space-y-1 text-xs font-medium text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="money">{formatDateRange(trip.startDate, trip.endDate)}</span>
+            <span className="text-line-strong">·</span>
+            <span className="money font-semibold text-alpine">
+              {formatTripBudget(trip.budgetPerDay)}
+            </span>
+          </div>
+          {formatTripTotalEstimate(trip.budgetPerDay, trip.startDate, trip.endDate) && (
+            <p className="money text-[11px] text-muted">
+              {formatTripTotalEstimate(trip.budgetPerDay, trip.startDate, trip.endDate)} · excl. flights/trains
+            </p>
+          )}
         </div>
 
         {/* Footer anchored on one horizontal datum across row */}

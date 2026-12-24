@@ -18,6 +18,7 @@ import { api, getStoredUser, getToken } from "../services/api";
 import {
   formatDateRange,
   formatTripBudget,
+  formatTripTotalEstimate,
   getMonogramTone,
 } from "../utils/format";
 
@@ -490,11 +491,16 @@ function TripDetailsPage() {
                 </div>
                 <div className="py-3.5 sm:px-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-                    Daily budget
+                    Budget (excl. travel)
                   </p>
                   <p className="money mt-1 text-sm font-semibold text-alpine">
                     {formatTripBudget(trip.budgetPerDay)}
                   </p>
+                  {formatTripTotalEstimate(trip.budgetPerDay, trip.startDate, trip.endDate) && (
+                    <p className="money mt-0.5 text-[11px] text-muted">
+                      {formatTripTotalEstimate(trip.budgetPerDay, trip.startDate, trip.endDate)}
+                    </p>
+                  )}
                 </div>
                 <div className="py-3.5 sm:pl-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">

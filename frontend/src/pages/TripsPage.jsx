@@ -3,6 +3,7 @@ import { Compass, Plus, Search, X } from "lucide-react";
 import CreateTripDrawer from "../components/CreateTripDrawer";
 import TripCard from "../components/TripCard";
 import { api } from "../services/api";
+import { getBudgetRangeForTier } from "../utils/format";
 
 const initialTripForm = {
   title: "",
@@ -31,9 +32,7 @@ const initialFilters = {
 const vibeOptions = ["all", "peaceful", "adventure", "trek", "party", "luxury"];
 
 function getBudgetRange(budget) {
-  if (budget === "low") return { min: 100, max: 800 };
-  if (budget === "high") return { min: 3000, max: 10000 };
-  return { min: 800, max: 3000 };
+  return getBudgetRangeForTier(budget);
 }
 
 function TripsPage() {
@@ -223,9 +222,9 @@ function TripsPage() {
             className="h-10 rounded-[10px] border border-line bg-paper px-3 text-sm font-medium text-ink outline-none focus:border-alpine"
           >
             <option value="all">Any budget</option>
-            <option value="low">Low (₹100–800/day)</option>
-            <option value="medium">Medium (₹800–3,000/day)</option>
-            <option value="high">High (₹3,000+/day)</option>
+            <option value="low">Budget (₹500–1,200/day)</option>
+            <option value="medium">Comfort (₹1,200–3,000/day)</option>
+            <option value="high">Premium (₹3,000+/day)</option>
           </select>
 
           <select
