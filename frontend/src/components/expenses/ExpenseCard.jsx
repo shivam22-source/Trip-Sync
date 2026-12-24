@@ -2,8 +2,10 @@ import {
   CircleDollarSign,
   Hotel,
   Image,
+  Pencil,
   Plane,
   ReceiptIndianRupee,
+  Trash2,
   Utensils,
 } from "lucide-react";
 import { formatINR } from "../../utils/format";
@@ -15,7 +17,7 @@ const categoryIcons = {
   Misc: CircleDollarSign,
 };
 
-function ExpenseCard({ expense }) {
+function ExpenseCard({ expense, canManage = false, onEdit, onDelete, isDeleting = false }) {
   const Icon = categoryIcons[expense.category] || ReceiptIndianRupee;
 
   return (
@@ -59,14 +61,37 @@ function ExpenseCard({ expense }) {
         </div>
       </div>
 
-      <div className="flex items-baseline justify-between gap-4 sm:block sm:shrink-0 sm:text-right">
-        <p className="money text-base font-semibold text-ink">
-          {formatINR(expense.amount, { decimals: 2 })}
-        </p>
-        {expense.myShare !== null && (
-          <p className="money mt-0.5 text-xs font-medium text-muted">
-            Your share {formatINR(expense.myShare, { decimals: 2 })}
+      <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-1.5 sm:shrink-0 sm:text-right">
+        <div>
+          <p className="money text-base font-semibold text-ink">
+            {formatINR(expense.amount, { decimals: 2 })}
           </p>
+          {expense.myShare !== null && (
+            <p className="money mt-0.5 text-xs font-medium text-muted">
+              Your share {formatINR(expense.myShare, { decimals: 2 })}
+            </p>
+          )}
+        </div>
+        {canManage && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onEdit?.(expense)}
+              aria-label={`Edit ${expense.description}`}
+              className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-paper text-ink-secondary transition hover:border-line-strong hover:text-ink"
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => onDelete?.(expense)}
+              aria-label={`Delete ${expense.description}`}
+              className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-paper text-terracotta transition hover:border-terracotta-line hover:bg-terracotta-soft disabled:opacity-50"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
         )}
       </div>
     </article>

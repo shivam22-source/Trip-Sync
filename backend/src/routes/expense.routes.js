@@ -11,6 +11,8 @@ const {
 const {
   createTripExpense,
   getTripExpenses,
+  updateTripExpense,
+  deleteTripExpense,
   settleTripPayment,
 } = require("../controllers/expense.controller");
 const { extractReceiptExpense } = require("../controllers/ai.controller");
@@ -42,6 +44,8 @@ router.post(
   validate(settlePaymentSchema),
   settleTripPayment
 );
+router.patch("/:tripId/:expenseId", protect, updateTripExpense);
+router.delete("/:tripId/:expenseId", protect, deleteTripExpense);
 
 router.post(
   "/:tripId/extract-receipt",

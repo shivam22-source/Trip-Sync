@@ -375,9 +375,133 @@ const settleTripPayment = async (req, res) => {
   }
 };
 
+const updateTripExpense = async (req, res) => {
+  try {
+    const { tripId, expenseId } = req.params;
+    const userId = req.user.id;
+
+    if (!mongoose.Types.ObjectId.isValid(expenseId)) {
+      return res.status(400).json({ message: "Invalid expense id" });
+    }
+
+    const access = await canAccessTripExpenses(tripId, userId);
+    if (!access.allowed) {
+      return res.status(getStatusCode(access.reason)).json({
+        message: access.reason,
+      });
+    }
+
+    const expense = await Expense.findOne({ _id: expenseId, tripId });
+    if (!expense) {
+      return res.status(404).json({ message: "Expense not found" });
+    }
+
+    const isPayer = expense.paidBy.toString() === userId;
+    if (!access.isAdmin && !isPayer) {
+      return res.status(403).json({
+        message: "Only the payer or trip host can edit this expense",
+      });
+    }
+
+    const { amount, description, category, paidBy, splitWith } = req.body;
+    const nextAmount = amount !== undefined ? Number(amount) : expense.amount;
+    if (!Number.isFinite(nextAmount) || nextAmount < 0.01) {
+      return res.status(400).json({ message: "Amount must be at least Rs 0.01" });
+    }
+
+    const nextDescription =
+      description !== undefined ? description.trim() : expense.description;
+    if (!nextDescription) {
+      return res.status(400).json({ message: "Description is required" });
+    }
+
+    const memberIds = getMemberIds(access.trip);
+    const nextPaidBy = paidBy ? paidBy.toString() : expense.paidBy.toString();
+    if (!memberIds.includes(nextPaidBy)) {
+      return res.status(400).json({ message: "Payer must be a trip member" });
+    }
+
+    let nextParticipants = splitWith;
+    if (typeof nextParticipants === "string") {
+      try {
+        nextParticipants = JSON.parse(nextParticipants);
+      } catch {
+        nextParticipants = nextParticipants.split(",").map((s) => s.trim()).filter(Boolean);
+      }
+    }
+    if (!Array.isArray(nextParticipants) || !nextParticipants.length) {
+      nextParticipants = expense.splits.map((s) => s.userId.toString());
+    }
+    const uniqueParticipants = [...new Set(nextParticipants.map((pid) => pid.toString()))];
+    if (uniqueParticipants.some((pid) => !memberIds.includes(pid))) {
+      return res.status(400).json({
+        message: "All expense participants must be trip members",
+      });
+    }
+
+    expense.amount = roundMoney(nextAmount);
+    expense.description = nextDescription;
+    if (category) expense.category = normalizeExpenseCategory(category);
+    expense.paidBy = nextPaidBy;
+    expense.splits = generateEqualSplits(expense.amount, uniqueParticipants);
+    await expense.save();
+
+    const populatedExpense = await expense.populate([
+      { path: "paidBy", select: "name email" },
+      { path: "splits.userId", select: "name email" },
+    ]);
+
+    return res.status(200).json({
+      message: "Expense updated",
+      expense: populatedExpense,
+    });
+  } catch (error) {
+    console.error("Update expense error:", error?.message || error);
+    return res.status(500).json({ message: "Failed to update expense" });
+  }
+};
+
+const deleteTripExpense = async (req, res) => {
+  try {
+    const { tripId, expenseId } = req.params;
+    const userId = req.user.id;
+
+    if (!mongoose.Types.ObjectId.isValid(expenseId)) {
+      return res.status(400).json({ message: "Invalid expense id" });
+    }
+
+    const access = await canAccessTripExpenses(tripId, userId);
+    if (!access.allowed) {
+      return res.status(getStatusCode(access.reason)).json({
+        message: access.reason,
+      });
+    }
+
+    const expense = await Expense.findOne({ _id: expenseId, tripId });
+    if (!expense) {
+      return res.status(404).json({ message: "Expense not found" });
+    }
+
+    const isPayer = expense.paidBy.toString() === userId;
+    if (!access.isAdmin && !isPayer) {
+      return res.status(403).json({
+        message: "Only the payer or trip host can delete this expense",
+      });
+    }
+
+    await expense.deleteOne();
+    return res.status(200).json({ message: "Expense deleted" });
+  } catch (error) {
+    console.error("Delete expense error:", error?.message || error);
+    return res.status(500).json({ message: "Failed to delete expense" });
+  }
+};
+
 module.exports = {
   createTripExpense,
   getTripExpenses,
+  updateTripExpense,
+  deleteTripExpense,
   settleTripPayment,
   calculateRawBalances,
   applySettlementsToBalances,

@@ -18,7 +18,9 @@ function ExpenseModal({
   onSubmit,
   isSaving,
   error,
+  mode = "create",
 }) {
+  const isEdit = mode === "edit";
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (event) => {
@@ -60,7 +62,7 @@ function ExpenseModal({
               Expense ledger
             </p>
             <h2 className="mt-0.5 font-display text-2xl font-medium text-ink">
-              Add expense
+              {isEdit ? "Edit expense" : "Add expense"}
             </h2>
           </div>
           <button
@@ -206,6 +208,7 @@ function ExpenseModal({
               </div>
             </div>
 
+            {!isEdit && (
             <label className="block cursor-pointer rounded-xl border border-dashed border-line-strong bg-paper p-4">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <ImageUp size={16} className="text-alpine" />
@@ -225,6 +228,7 @@ function ExpenseModal({
                 </p>
               )}
             </label>
+            )}
           </div>
 
           {/* Sticky Footer with Live Split Readout */}
@@ -249,7 +253,11 @@ function ExpenseModal({
                 disabled={isSaving}
                 className="h-10 flex-1 rounded-[10px] bg-alpine px-5 text-sm font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-60 sm:flex-none"
               >
-                {isSaving ? "Saving…" : "Save expense"}
+                {isSaving
+                  ? "Saving…"
+                  : isEdit
+                    ? "Save changes"
+                    : "Save expense"}
               </button>
             </div>
           </div>

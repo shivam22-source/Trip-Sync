@@ -38,6 +38,10 @@ function normalizeExpense(expense, userId) {
     description: expense.description,
     amount: expense.amount,
     paidBy: expense.paidBy?.name || "Traveler",
+    paidById: expense.paidBy?._id?.toString() || expense.paidBy?.toString() || "",
+    splitWithIds: (expense.splits || [])
+      .map((split) => split.userId?._id?.toString() || split.userId?.toString())
+      .filter(Boolean),
     date: formatExpenseDate(expense.createdAt),
     receiptName: expense.receiptName,
     receiptImage: expense.receiptImage,
@@ -45,12 +49,14 @@ function normalizeExpense(expense, userId) {
   };
 }
 
-function ExpenseDashboard({ tripId, initialMembers }) {
+function ExpenseDashboard({ tripId, initialMembers, isAdmin = false }) {
   const { id: routeTripId } = useParams();
   const activeTripId = tripId && tripId !== "undefined" ? tripId : routeTripId;
   const currentUser = getStoredUser();
   const currentUserId = currentUser?._id;
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+  const [deletingExpenseId, setDeletingExpenseId] = useState("");
   const [modalError, setModalError] = useState("");
   const [form, setForm] = useState(initialForm);
   const [members, setMembers] = useState(initialMembers || []);
@@ -133,6 +139,7 @@ function ExpenseDashboard({ tripId, initialMembers }) {
     const defaultPayer =
       memberOptions.find((member) => member.id === currentUser?._id) ||
       memberOptions[0];
+    setEditingExpenseId(null);
     setForm({
       ...initialForm,
       paidBy: defaultPayer?.id || "",
@@ -143,8 +150,26 @@ function ExpenseDashboard({ tripId, initialMembers }) {
     setIsModalOpen(true);
   }
 
+  function openEditExpenseModal(expense) {
+    setEditingExpenseId(expense.id);
+    setForm({
+      amount: String(expense.amount),
+      description: expense.description || "",
+      category: expense.category || "Food",
+      receipt: null,
+      paidBy: expense.paidById || "",
+      splitWith: expense.splitWithIds?.length
+        ? expense.splitWithIds
+        : memberOptions.map((m) => m.id),
+    });
+    setModalError("");
+    setStatus((current) => ({ ...current, error: "", success: "" }));
+    setIsModalOpen(true);
+  }
+
   function closeExpenseModal() {
     setModalError("");
+    setEditingExpenseId(null);
     setIsModalOpen(false);
   }
 
@@ -182,29 +207,59 @@ function ExpenseDashboard({ tripId, initialMembers }) {
         error: "",
         success: "",
       }));
-      const expensePayload = new FormData();
-      if (hasAmountInput && amount > 0) expensePayload.append("amount", amount);
-      expensePayload.append("description", form.description.trim());
-      expensePayload.append("category", form.category);
-      expensePayload.append("paidBy", form.paidBy);
-      expensePayload.append("splitType", "equal");
-      expensePayload.append("splitWith", JSON.stringify(form.splitWith));
-      if (form.receipt) expensePayload.append("receipt", form.receipt);
 
-      await api.createExpense(activeTripId, expensePayload);
+      if (editingExpenseId) {
+        await api.updateExpense(activeTripId, editingExpenseId, {
+          amount,
+          description: form.description.trim(),
+          category: form.category,
+          paidBy: form.paidBy,
+          splitWith: form.splitWith,
+        });
+      } else {
+        const expensePayload = new FormData();
+        if (hasAmountInput && amount > 0) expensePayload.append("amount", amount);
+        expensePayload.append("description", form.description.trim());
+        expensePayload.append("category", form.category);
+        expensePayload.append("paidBy", form.paidBy);
+        expensePayload.append("splitType", "equal");
+        expensePayload.append("splitWith", JSON.stringify(form.splitWith));
+        if (form.receipt) expensePayload.append("receipt", form.receipt);
+        await api.createExpense(activeTripId, expensePayload);
+      }
+
       const data = await api.getExpenses(activeTripId);
       applyExpenseData(data);
       setForm(initialForm);
+      setEditingExpenseId(null);
       setModalError("");
       setIsModalOpen(false);
       setStatus((current) => ({
         ...current,
         saving: false,
-        success: "Expense added.",
+        success: editingExpenseId ? "Expense updated." : "Expense added.",
       }));
     } catch (error) {
       setModalError(error.message);
       setStatus((current) => ({ ...current, saving: false }));
+    }
+  }
+
+  async function handleDeleteExpense(expense) {
+    if (!window.confirm(`Delete "${expense.description}"? Balances will recalculate automatically.`)) {
+      return;
+    }
+    try {
+      setDeletingExpenseId(expense.id);
+      setStatus((current) => ({ ...current, error: "", success: "" }));
+      await api.deleteExpense(activeTripId, expense.id);
+      const data = await api.getExpenses(activeTripId);
+      applyExpenseData(data);
+      setStatus((current) => ({ ...current, success: "Expense deleted." }));
+    } catch (error) {
+      setStatus((current) => ({ ...current, error: error.message }));
+    } finally {
+      setDeletingExpenseId("");
     }
   }
 
@@ -282,7 +337,14 @@ function ExpenseDashboard({ tripId, initialMembers }) {
           ) : expenses.length ? (
             <div className="max-h-[460px] overflow-y-auto">
               {expenses.map((expense) => (
-                <ExpenseCard key={expense.id} expense={expense} />
+                <ExpenseCard
+                  key={expense.id}
+                  expense={expense}
+                  canManage={isAdmin || expense.paidById === currentUserId}
+                  onEdit={openEditExpenseModal}
+                  onDelete={handleDeleteExpense}
+                  isDeleting={deletingExpenseId === expense.id}
+                />
               ))}
             </div>
           ) : (
@@ -320,6 +382,7 @@ function ExpenseDashboard({ tripId, initialMembers }) {
         onSubmit={handleAddExpense}
         isSaving={status.saving}
         error={modalError}
+        mode={editingExpenseId ? "edit" : "create"}
       />
     </div>
   );
