@@ -53,6 +53,12 @@ function LoginPage() {
     setStatus({ loading: true, error: "", success: "" });
 
     try {
+      if (mode === "forgot") {
+        const data = await api.forgotPassword(form.email);
+        setStatus({ loading: false, error: "", success: data.message });
+        return;
+      }
+
       const payload =
         mode === "register"
           ? form
@@ -89,7 +95,7 @@ function LoginPage() {
 
   return (
     <main className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-      {status.success && (
+      {status.success && mode === "register" && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-[#16241E]/45 px-4">
           <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-[var(--shadow-sheet)]">
             <p className="text-xs font-semibold uppercase tracking-[0.09em] text-sage">
@@ -213,8 +219,23 @@ function LoginPage() {
             />
           </label>
 
+          {mode !== "forgot" && (
           <label className="block">
-            <span className="text-xs font-semibold text-ink-secondary">Password</span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-ink-secondary">Password</span>
+              {mode === "login" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("forgot");
+                    setStatus({ loading: false, error: "", success: "" });
+                  }}
+                  className="text-xs font-semibold text-alpine hover:underline"
+                >
+                  Forgot password?
+                </button>
+              )}
+            </div>
             <input
               name="password"
               type="password"
@@ -227,6 +248,13 @@ function LoginPage() {
               placeholder="Minimum 6 characters"
             />
           </label>
+          )}
+
+          {status.success && mode === "forgot" && (
+            <p className="rounded-xl border border-sage-line bg-sage-soft px-3.5 py-2.5 text-sm font-medium text-sage">
+              {status.success}
+            </p>
+          )}
 
           {status.error && (
             <p className="rounded-xl border border-terracotta-line bg-terracotta-soft px-3.5 py-2.5 text-sm font-medium text-terracotta">
@@ -240,10 +268,25 @@ function LoginPage() {
           >
             {status.loading
               ? "Please wait..."
-              : mode === "register"
-                ? "Create account"
-                : "Sign in"}
+              : mode === "forgot"
+                ? "Send reset link"
+                : mode === "register"
+                  ? "Create account"
+                  : "Sign in"}
           </button>
+
+          {mode === "forgot" && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setStatus({ loading: false, error: "", success: "" });
+              }}
+              className="w-full text-center text-xs font-semibold text-muted hover:text-ink"
+            >
+              Back to sign in
+            </button>
+          )}
         </form>
       </section>
     </main>

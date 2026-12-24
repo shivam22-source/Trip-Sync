@@ -5,12 +5,16 @@ const validate = require("../middleware/validate.middleware");
 const {
   loginSchema,
   registerSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } = require("../validations/request.schemas");
 
 const {
   registerUser,
   loginUser,
   googleCallback,
+  forgotPassword,
+  resetPassword,
 } = require("../controllers/auth.controller");
 
 const router = express.Router();
@@ -34,6 +38,10 @@ function redirectGoogleFailure(res) {
 router.post("/register", authLimiter, validate(registerSchema), registerUser);
 
 router.post("/login", authLimiter, validate(loginSchema), loginUser);
+
+router.post("/forgot-password", authLimiter, validate(forgotPasswordSchema), forgotPassword);
+
+router.post("/reset-password", authLimiter, validate(resetPasswordSchema), resetPassword);
 
 router.get(
   "/google",

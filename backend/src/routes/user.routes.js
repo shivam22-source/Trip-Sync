@@ -49,7 +49,9 @@ function uploadBufferToCloudinary(file, folder) {
 
 router.get("/profile", protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password -refreshToken");
+    const user = await User.findById(req.user.id).select(
+      "-password -refreshToken -resetPasswordTokenHash -resetPasswordExpiresAt"
+    );
 
     if (!user) {
       return res.status(404).json({
@@ -178,7 +180,9 @@ router.patch("/profile", protect, upload.single("profilePhoto"), async (req, res
         new: true,
         runValidators: true,
       }
-    ).select("-password -refreshToken");
+    ).select(
+      "-password -refreshToken -resetPasswordTokenHash -resetPasswordExpiresAt"
+    );
 
     if (!user) {
       return res.status(404).json({

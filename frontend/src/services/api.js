@@ -109,6 +109,18 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  forgotPassword: (email) =>
+    request("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (payload) =>
+    request("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   getProfile: () => request("/users/profile"),
 
   updateProfile: (payload) =>
@@ -125,6 +137,12 @@ export const api = {
     request("/trips", {
       method: "POST",
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    }),
+
+  updateTrip: (tripId, payload) =>
+    request(`/trips/${tripId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
     }),
 
   joinTrip: (tripId) =>
@@ -174,6 +192,17 @@ export const api = {
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
 
+  updateExpense: (tripId, expenseId, payload) =>
+    request(`/expenses/${tripId}/${expenseId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteExpense: (tripId, expenseId) =>
+    request(`/expenses/${tripId}/${expenseId}`, {
+      method: "DELETE",
+    }),
+
   settlePayment: (tripId, payload) =>
     request(`/expenses/${tripId}/settle`, {
       method: "POST",
@@ -183,6 +212,18 @@ export const api = {
   generateTripPlan: (payload) =>
     request("/ai/plan-trip", {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  regenerateItineraryDay: (payload) =>
+    request("/ai/plan-day", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateItineraryDay: (tripId, payload) =>
+    request(`/ai/itinerary/${tripId}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
 };
