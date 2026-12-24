@@ -11,7 +11,9 @@ function CreateTripDrawer({
   onSubmit,
   saving,
   error,
+  mode = "create",
 }) {
+  const isEdit = mode === "edit";
   const previewUrl = useMemo(
     () => (form.coverImage ? URL.createObjectURL(form.coverImage) : ""),
     [form.coverImage]
@@ -46,16 +48,16 @@ function CreateTripDrawer({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Create a trip"
+        aria-label={isEdit ? "Edit trip" : "Create a trip"}
         className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-[var(--shadow-sheet)] sm:h-full sm:max-h-full sm:max-w-lg sm:rounded-none sm:border-l sm:border-line"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.09em] text-sage">
-              New trip
+              {isEdit ? "Edit trip" : "New trip"}
             </p>
             <h2 className="mt-0.5 font-display text-2xl font-medium text-ink">
-              Publish an open trip
+              {isEdit ? "Update trip details" : "Publish an open trip"}
             </h2>
           </div>
           <button
@@ -198,6 +200,8 @@ function CreateTripDrawer({
               )}
             </div>
 
+            {!isEdit && (
+              <>
             <div className="border-t border-line-subtle pt-4">
               <p className="text-xs font-semibold uppercase tracking-[0.09em] text-muted">
                 Group rules
@@ -261,6 +265,8 @@ function CreateTripDrawer({
                 )}
               </label>
             </div>
+              </>
+            )}
           </div>
 
           <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-line bg-surface px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6">
@@ -276,7 +282,13 @@ function CreateTripDrawer({
               disabled={saving}
               className="h-11 rounded-[10px] bg-alpine px-6 text-sm font-semibold text-white transition hover:bg-alpine-hover disabled:opacity-60"
             >
-              {saving ? "Publishing..." : "Publish trip"}
+              {saving
+                ? isEdit
+                  ? "Saving…"
+                  : "Publishing…"
+                : isEdit
+                  ? "Save changes"
+                  : "Publish trip"}
             </button>
           </div>
         </form>

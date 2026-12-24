@@ -5,12 +5,14 @@ import {
   Lock,
   MapPin,
   MessageSquare,
+  Pencil,
   ReceiptIndianRupee,
   Sparkles,
   Trash2,
   Users,
 } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import CreateTripDrawer from "../components/CreateTripDrawer";
 import ExpenseDashboard from "../components/expenses/ExpenseDashboard";
 import TripAiPlanner from "../components/TripAiPlanner";
 import TripChat from "../components/TripChat";
@@ -179,6 +181,23 @@ function TripDetailsPage() {
   const isLoggedIn = Boolean(getToken());
   const [trip, setTrip] = useState(null);
   const [requests, setRequests] = useState([]);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    destination: "",
+    description: "",
+    startDate: "",
+    endDate: "",
+    category: "peaceful",
+    budget: "medium",
+    maxMembers: 6,
+    smokingAllowed: false,
+    drinkingAllowed: false,
+    genderPreference: "any",
+    coverImage: null,
+  });
   const [status, setStatus] = useState({
     loading: true,
     action: "",
@@ -258,6 +277,74 @@ function TripDetailsPage() {
         action: "",
         error: error.message,
       }));
+    }
+  }
+
+  function toDatetimeLocal(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    const offsetMs = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offsetMs).toISOString().slice(0, 16);
+  }
+
+  function openEditTrip() {
+    if (!trip) return;
+    setEditForm({
+      title: trip.title || "",
+      destination: trip.destination || "",
+      description: trip.description || "",
+      startDate: toDatetimeLocal(trip.startDate),
+      endDate: toDatetimeLocal(trip.endDate),
+      category: trip.category || "peaceful",
+      budget: trip.budget || "medium",
+      maxMembers: trip.maxMembers || 6,
+      smokingAllowed: Boolean(trip.filters?.smokingAllowed),
+      drinkingAllowed: Boolean(trip.filters?.drinkingAllowed),
+      genderPreference: trip.filters?.genderPreference || "any",
+      coverImage: null,
+    });
+    setEditError("");
+    setEditOpen(true);
+  }
+
+  function handleEditFormChange(event) {
+    const { name, value, type, checked } = event.target;
+    setEditError("");
+    setEditForm((c) => ({ ...c, [name]: type === "checkbox" ? checked : value }));
+  }
+
+  async function handleSaveTripEdit(event) {
+    event.preventDefault();
+    if (
+      editForm.startDate &&
+      editForm.endDate &&
+      new Date(editForm.endDate) < new Date(editForm.startDate)
+    ) {
+      setEditError("End date must be on or after the start date.");
+      return;
+    }
+
+    setEditSaving(true);
+    setEditError("");
+    try {
+      const data = await api.updateTrip(id, {
+        title: editForm.title.trim(),
+        destination: editForm.destination.trim(),
+        description: editForm.description.trim(),
+        startDate: editForm.startDate,
+        endDate: editForm.endDate,
+        category: editForm.category,
+        budget: editForm.budget,
+        maxMembers: Number(editForm.maxMembers),
+      });
+      setTrip((current) => ({ ...current, ...data.trip }));
+      setEditOpen(false);
+      setStatus((c) => ({ ...c, success: "Trip updated. Reminders rescheduled if dates changed." }));
+    } catch (error) {
+      setEditError(error.message);
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -402,15 +489,26 @@ function TripDetailsPage() {
                   </button>
                 )
               ) : (
-                <button
-                  type="button"
-                  onClick={handleDeleteTrip}
-                  disabled={Boolean(status.action)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-white/30 bg-[#16241E]/60 px-4 text-sm font-semibold text-white transition hover:bg-terracotta"
-                >
-                  <Trash2 size={15} />
-                  Delete
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openEditTrip}
+                    disabled={Boolean(status.action)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-paper-sunk disabled:opacity-60"
+                  >
+                    <Pencil size={14} />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDeleteTrip}
+                    disabled={Boolean(status.action)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-white/30 bg-[#16241E]/60 px-4 text-sm font-semibold text-white transition hover:bg-terracotta"
+                  >
+                    <Trash2 size={15} />
+                    Delete
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -607,6 +705,7 @@ function TripDetailsPage() {
             <ExpenseDashboard
               tripId={id}
               initialMembers={trip.currentMembers}
+              isAdmin={isAdmin}
             />
           ) : (
             <LockedPanel
@@ -711,6 +810,17 @@ function TripDetailsPage() {
           </div>
         )}
       </div>
+
+      <CreateTripDrawer
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        form={editForm}
+        onChange={handleEditFormChange}
+        onSubmit={handleSaveTripEdit}
+        saving={editSaving}
+        error={editError}
+        mode="edit"
+      />
     </main>
   );
 }
