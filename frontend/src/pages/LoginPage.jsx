@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import manaliTripImage from "../assets/manali-trip.jpg";
 import { API_ORIGIN, api, setSession } from "../services/api";
+import TripSyncLogo from "../components/TripSyncLogo";
 
 function GoogleIcon() {
   return (
@@ -121,10 +122,8 @@ function LoginPage() {
           />
           <div className="absolute inset-0 bg-[#16241E]/40" />
           <div className="absolute inset-x-0 bottom-0 p-8 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-alpine-soft">
-              TripSync
-            </p>
-            <h1 className="mt-2 font-display text-4xl font-medium leading-[1.1] tracking-[-0.02em]">
+            <TripSyncLogo variant="light" size="sm" />
+            <h1 className="mt-3 font-display text-4xl font-medium leading-[1.1] tracking-[-0.02em]">
               Travel with people who match your <em className="italic">rhythm</em>.
             </h1>
             <p className="mt-3 max-w-[38ch] text-sm leading-6 text-white/85">

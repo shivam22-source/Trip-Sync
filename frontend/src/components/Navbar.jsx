@@ -1,32 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Compass, Home, LogOut, User } from "lucide-react";
+import { Compass, Home, LogOut, Sparkles, User } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import NotificationBell from "./notifications/NotificationBell";
 import { clearSession, getStoredUser, getToken } from "../services/api";
 import { disconnectSharedSocket } from "../services/socket";
-
-function BrandMark() {
-  return (
-    <svg
-      width="26"
-      height="26"
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0 text-alpine"
-    >
-      <circle cx="14" cy="14" r="11.5" stroke="currentColor" strokeWidth="1.75" />
-      <path
-        d="M18.2 9.8L15.4 15.4L9.8 18.2L12.6 12.6L18.2 9.8Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        fill="#E2EDE6"
-      />
-      <circle cx="14" cy="14" r="1.2" fill="currentColor" />
-    </svg>
-  );
-}
+import TripSyncLogo from "./TripSyncLogo";
 
 function Navbar() {
   const navigate = useNavigate();
@@ -98,16 +76,16 @@ function Navbar() {
     <>
       <header className="sticky top-0 z-40 h-16 border-b border-line bg-paper">
         <nav className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5 text-ink">
-            <BrandMark />
-            <span className="font-display text-xl font-medium tracking-[-0.02em]">
-              TripSync
-            </span>
+          <Link to="/" className="flex items-center pt-1 text-ink" aria-label="TripSync Home">
+            <TripSyncLogo variant="dark" size="md" />
           </Link>
 
           <div className="hidden items-center gap-8 md:flex">
             <NavLink to="/" end className={desktopLink}>
               Home
+            </NavLink>
+            <NavLink to="/features" className={desktopLink}>
+              Features
             </NavLink>
             <NavLink to="/trips" className={desktopLink}>
               Trips
@@ -199,6 +177,10 @@ function Navbar() {
         <NavLink to="/" end className={mobileLink}>
           <Home size={20} strokeWidth={1.8} />
           Home
+        </NavLink>
+        <NavLink to="/features" className={mobileLink}>
+          <Sparkles size={20} strokeWidth={1.8} />
+          Features
         </NavLink>
         <NavLink to="/trips" className={mobileLink}>
           <Compass size={20} strokeWidth={1.8} />
