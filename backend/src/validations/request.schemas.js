@@ -70,12 +70,39 @@ const updateTripSchema = Joi.object({
   maxMembers: Joi.number().integer().min(2).max(50).optional(),
 }).min(1);
 
+const aiDayRegenerateSchema = Joi.object({
+  tripId: Joi.string().hex().length(24).required(),
+  day: Joi.number().integer().min(1).max(14).required(),
+  feedback: Joi.string().trim().allow("").max(300).default(""),
+});
+
+const updateItineraryDaySchema = Joi.object({
+  day: Joi.number().integer().min(1).max(14).required(),
+  title: Joi.string().trim().min(1).max(120).required(),
+  activities: Joi.array().items(Joi.string().trim().min(1).max(300)).max(20).required(),
+  foodSuggestions: Joi.array().items(Joi.string().trim().min(1).max(200)).max(15).required(),
+  estimatedDailyBudget: Joi.string().trim().allow("").max(80).default(""),
+});
+
+const forgotPasswordSchema = Joi.object({
+  email: Joi.string().trim().email().lowercase().required(),
+});
+
+const resetPasswordSchema = Joi.object({
+  token: Joi.string().trim().min(20).max(200).required(),
+  password: Joi.string().min(6).max(72).required(),
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   createTripSchema,
   updateTripSchema,
   createExpenseSchema,
   settlePaymentSchema,
   aiTripPlanSchema,
+  aiDayRegenerateSchema,
+  updateItineraryDaySchema,
 };

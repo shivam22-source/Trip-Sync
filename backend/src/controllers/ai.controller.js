@@ -10,7 +10,51 @@ const {
   validateReceiptData,
   validateCompatibilityData,
   validateItineraryData,
+  validateItineraryDayData,
 } = require("../validations/ai.validator");
+
+function tally(values) {
+  const counts = new Map();
+  values.filter(Boolean).forEach((v) => {
+    const key = String(v).trim().toLowerCase();
+    if (!key) return;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  return [...counts.entries()]
+    .map(([label, count]) => (count > 1 ? `${label} x${count}` : label))
+    .join(", ");
+}
+
+function buildGroupProfileSummary(members = []) {
+  const valid = members.filter(Boolean);
+  if (!valid.length) return "No member profile details available yet.";
+
+  const parts = [];
+  const food = tally(valid.map((m) => m.compatibility?.foodPreference));
+  const sleep = tally(valid.map((m) => m.compatibility?.sleepSchedule));
+  const mornings = tally(valid.map((m) => m.compatibility?.morningStyle));
+  const pace = tally(valid.map((m) => m.compatibility?.travelPace));
+  const social = tally(valid.map((m) => m.compatibility?.socialEnergy));
+  const activities = tally(valid.map((m) => m.compatibility?.activityPreference));
+  const vibes = tally(valid.map((m) => m.preferences?.vibe));
+  const boundaries = valid
+    .map((m) => m.travelProfile?.boundaries?.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+
+  if (food) parts.push(`food preferences: ${food}`);
+  if (sleep) parts.push(`sleep schedule: ${sleep}`);
+  if (mornings) parts.push(`mornings: ${mornings}`);
+  if (pace) parts.push(`pace: ${pace}`);
+  if (social) parts.push(`social energy: ${social}`);
+  if (activities) parts.push(`interests: ${activities}`);
+  if (vibes) parts.push(`preferred vibes: ${vibes}`);
+  if (boundaries.length) parts.push(`comfort notes: ${boundaries.join(" | ")}`);
+
+  return parts.length
+    ? `${valid.length} traveler(s) — ${parts.join("; ")}`
+    : `${valid.length} traveler(s) with general flexible preferences.`;
+}
 
 const ALLOWED_RECEIPT_HOSTS = new Set(["res.cloudinary.com"]);
 
@@ -198,7 +242,10 @@ const generateTripPlan = async (req, res) => {
       });
     }
 
-    const trip = await Trip.findById(tripId);
+    const trip = await Trip.findById(tripId).populate(
+      "currentMembers",
+      "preferences travelProfile compatibility"
+    );
 
     if (!trip) {
       return res.status(404).json({
@@ -214,16 +261,19 @@ const generateTripPlan = async (req, res) => {
       });
     }
 
-
+    const groupSummary = buildGroupProfileSummary(trip.currentMembers);
     const model = getGeminiModel(0.7);
 
     const prompt = `
 You are TripSync's travel itinerary planner.
-Generate a practical, safe, budget-aware ${days}-day trip plan.
+Generate a practical, safe, budget-aware ${days}-day trip plan tailored specifically to this group.
 
 Destination: ${destination}
 Budget: INR ${budget}
 Traveler style: ${style}
+Group profile summary: ${groupSummary}
+
+Make sure food suggestions, start times, and pacing actually match the group profile above.
 
 Return only valid JSON in this exact shape:
 {
@@ -409,8 +459,196 @@ const extractReceiptExpense = async (req, res) => {
   }
 };
 
+const regenerateItineraryDay = async (req, res) => {
+  try {
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(500).json({
+        success: false,
+        message: "Gemini API key is not configured",
+      });
+    }
+
+    const { tripId, day, feedback = "" } = req.body;
+    const trip = await Trip.findById(tripId).populate(
+      "currentMembers",
+      "preferences travelProfile compatibility"
+    );
+
+    if (!trip) {
+      return res.status(404).json({ success: false, message: "Trip not found" });
+    }
+    if (trip.admin.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the trip admin can update this itinerary",
+      });
+    }
+
+    const currentPlan = trip.aiItinerary?.plan;
+    if (!currentPlan?.days?.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Generate a full itinerary first before regenerating a single day",
+      });
+    }
+
+    const targetIndex = currentPlan.days.findIndex((d) => Number(d.day) === Number(day));
+    if (targetIndex === -1) {
+      return res.status(404).json({ success: false, message: `Day ${day} not found` });
+    }
+
+    const otherDaysSummary = currentPlan.days
+      .filter((d) => Number(d.day) !== Number(day))
+      .map((d) => `Day ${d.day}: ${d.title}`)
+      .join(" | ");
+    const groupSummary = buildGroupProfileSummary(trip.currentMembers);
+    const model = getGeminiModel(0.7);
+
+    const prompt = `
+You are TripSync's travel itinerary planner.
+Regenerate ONLY Day ${day} of this existing trip plan without repeating activities from other days.
+
+Destination: ${trip.destination}
+Style: ${trip.aiItinerary?.style || trip.category || "peaceful"}
+Other days: ${otherDaysSummary || "None"}
+Current Day ${day}: ${JSON.stringify(currentPlan.days[targetIndex])}
+Group profile summary: ${groupSummary}
+User feedback for Day ${day}: ${feedback || "Offer a fresher, more practical version of this day."}
+
+Return ONLY valid JSON for this single day in this exact shape:
+{
+  "day": ${day},
+  "title": "",
+  "activities": [],
+  "foodSuggestions": [],
+  "estimatedDailyBudget": ""
+}
+    `;
+
+    const result = await model.generateContent(prompt);
+    const content = result.response.text();
+    if (!content) {
+      return res.status(502).json({ success: false, message: "AI did not return a day plan" });
+    }
+
+    const updatedDay = validateItineraryDayData(parseGeminiJson(content));
+    updatedDay.day = Number(day);
+
+    const nextDays = currentPlan.days.map((item, idx) =>
+      idx === targetIndex ? updatedDay : item
+    );
+
+    trip.aiItinerary = {
+      ...trip.aiItinerary,
+      plan: { ...currentPlan, days: nextDays },
+      generatedAt: new Date(),
+    };
+    trip.markModified("aiItinerary");
+    await trip.save();
+
+    try {
+      await redis.del(`trip:${tripId}`);
+    } catch (cacheError) {
+      console.warn("Redis cache delete failed:", cacheError?.message || cacheError);
+    }
+
+    return res.status(200).json({
+      success: true,
+      updatedDay,
+      aiItinerary: trip.aiItinerary,
+    });
+  } catch (error) {
+    console.error("AI DAY REGEN ERROR:", error?.message || error);
+    if (error.code === "AI_OUTPUT_INVALID") {
+      return res.status(502).json({
+        success: false,
+        message: "AI returned an invalid format for this day. Please try again.",
+      });
+    }
+    if (error.status === 429) {
+      return res.status(429).json({
+        success: false,
+        message: "Gemini quota is exhausted. Please try again later.",
+      });
+    }
+    return res.status(500).json({
+      success: false,
+      message: "Could not regenerate this day right now.",
+    });
+  }
+};
+
+const updateItineraryDay = async (req, res) => {
+  try {
+    const { tripId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(tripId)) {
+      return res.status(400).json({ success: false, message: "Invalid trip id" });
+    }
+
+    const trip = await Trip.findById(tripId);
+    if (!trip) {
+      return res.status(404).json({ success: false, message: "Trip not found" });
+    }
+    if (trip.admin.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the trip admin can edit this itinerary",
+      });
+    }
+
+    const currentPlan = trip.aiItinerary?.plan;
+    if (!currentPlan?.days?.length) {
+      return res.status(400).json({ success: false, message: "No itinerary found to edit" });
+    }
+
+    const { day, title, activities, foodSuggestions, estimatedDailyBudget } = req.body;
+    const targetIndex = currentPlan.days.findIndex((d) => Number(d.day) === Number(day));
+    if (targetIndex === -1) {
+      return res.status(404).json({ success: false, message: `Day ${day} not found` });
+    }
+
+    const nextDays = currentPlan.days.map((item, idx) =>
+      idx === targetIndex
+        ? {
+            day: Number(day),
+            title,
+            activities,
+            foodSuggestions,
+            estimatedDailyBudget: estimatedDailyBudget || "",
+          }
+        : item
+    );
+
+    trip.aiItinerary = {
+      ...trip.aiItinerary,
+      plan: { ...currentPlan, days: nextDays },
+    };
+    trip.markModified("aiItinerary");
+    await trip.save();
+
+    try {
+      await redis.del(`trip:${tripId}`);
+    } catch (cacheError) {
+      console.warn("Redis cache delete failed:", cacheError?.message || cacheError);
+    }
+
+    return res.status(200).json({
+      success: true,
+      aiItinerary: trip.aiItinerary,
+    });
+  } catch (error) {
+    console.error("Update itinerary day error:", error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to save itinerary changes",
+    });
+  }
+};
+
 module.exports = {
   generateTripPlan,
+  regenerateItineraryDay,
+  updateItineraryDay,
   extractReceiptExpense,
   extractReceiptDataFromUrl,
   getAiCompatibilityScore,

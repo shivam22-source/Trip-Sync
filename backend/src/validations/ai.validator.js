@@ -65,8 +65,13 @@ function validateItineraryData(data) {
   return validateAiOutput(itinerarySchema, data);
 }
 
+function validateItineraryDayData(data) {
+  return validateAiOutput(itineraryDaySchema.required(), data);
+}
+
 module.exports = {
   validateReceiptData,
   validateCompatibilityData,
   validateItineraryData,
+  validateItineraryDayData,
 };
